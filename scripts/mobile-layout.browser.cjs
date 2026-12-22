@@ -80,11 +80,28 @@ async function checkFirstSession(page, language, width, label) {
   await page.locator('#focusReceptionButton').click();
   await auditHeader(page, label + ': focused reception');
   await page.locator('#exitFocusHeaderButton').click();
-  await page.locator('#receptionSearch').fill('DESK-001'); await page.locator('#receptionSearch').press('Enter');
-  assert.equal(await page.locator('#metricPresent').textContent(), '1');
-  assert.equal(await page.locator('#listEmptyTitle').textContent(), language === 'ja' ? '全員の受付が済みました' : 'Everyone is checked in');
-  await page.reload(); await page.locator('#endSessionButton').waitFor();
-  assert.equal(await page.locator('#metricPresent').textContent(), '1');
+  // Hold a real origin lock in a different tab. Do not let a fast development
+  // machine hide a lost attendance record between the tap and the disk write.
+  const holder = await page.context().newPage();
+  try {
+    await holder.goto(page.url());
+    await holder.evaluate(() => new Promise((ready, reject) => {
+      navigator.locks.request('check-in-desk:state-v1', () => new Promise(release => {
+        window.releaseTestLock = release; ready();
+      })).catch(reject);
+    }));
+    await page.locator('#receptionSearch').fill('DESK-001'); await page.locator('#receptionSearch').press('Enter');
+    assert.equal(await page.locator('#listEmptyTitle').textContent(), language === 'ja' ? '全員の受付が済みました' : 'Everyone is checked in');
+    // The old document must go away before its write can acquire the lock.
+    await page.reload();
+    await holder.evaluate(() => window.releaseTestLock());
+    await page.waitForFunction(() => {
+      const saved = JSON.parse(localStorage.getItem('check-in-desk:state-v1'));
+      const session = saved?.sessions.find(s => s.id === saved.activeSessionId);
+      return session?.events.filter(e => e.type === 'checkin').length === 1 && sessionStorage.getItem('check-in-desk:state-v1:pending')===null;
+    }, null, {timeout:5000});
+  } finally { await holder.close(); }
+  assert.equal(await page.locator('#metricPresent').textContent(),'1',label + ': rapid reload cannot drop or duplicate check-in');
   await page.locator('#endSessionButton').click(); await page.locator('#appConfirmOk').click();
   assert.equal(await badge.isVisible(), width > PHONE_WIDTH);
 }

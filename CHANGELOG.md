@@ -7,6 +7,7 @@
 - Align the Japanese and English header, Help and desktop footer with the other Browser Kitty apps. The desktop local-processing badge appears on reception setup only; phones keep the working controls rather than the informational footer.
 - Move version, license and actual UTC build time to expandable app information. Refresh the desktop/phone screenshots and both walkthroughs.
 - Validate complete v1 backups before replacement. Preserve existing data on a failed restore or reset, and show a warning across screens if a stale tab or failed write leaves ordinary edits unsaved.
+- Recover a pending check-in across an immediate reload without replacing a newer roster from another tab.
 - Publish a version-bump merge as a tagged GitHub Release from its verified Windows build, separately from the Pages deployment.
 
 ### Previously prepared on main

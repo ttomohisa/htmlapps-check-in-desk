@@ -162,6 +162,8 @@ See [VERIFY_OFFLINE.md](VERIFY_OFFLINE.md) for the release regression checklist.
 - CSV / JSON files are created only after an explicit save action.
 - Browser storage is not a durable backup. Clearing site data, browser policy, or device cleanup can remove it.
 
+While an edit is waiting to be written, a temporary copy in this tab lets you reload without losing it. The app removes that copy after a successful write and never replays it over a newer roster from another tab.
+
 If a save warning appears, keep the tab open and use **Data → Save JSON backup** before reloading. A full browser store or a conflicting edit in another tab can leave your latest changes only in this tab. A backup restore replaces data, not merges it; an invalid backup or a failed restore write does not replace the existing roster. A full reset also takes effect only after it can be saved.
 
 Save a JSON backup for roster / history data you need to keep or move to another device. Exported CSV and JSON files can contain names and attendance information and are not encrypted by this app.

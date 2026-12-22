@@ -32,6 +32,7 @@ Use this checklist before publishing Check-in Desk.
 2. Make visible changes, then restore the backup and confirm replace confirmation appears and the previous state returns.
 3. Try malformed JSON, an unsupported version, duplicate IDs, and an event that points to a missing participant. None may replace the roster. Confirm that a valid v1 backup still restores after explicit confirmation.
    In isolated synthetic storage, simulate a failed write during a normal edit, restore and full reset. A normal edit must warn and allow a JSON rescue; restore and reset must not replace current data. Try competing edits from two tabs and check that newer stored records are not silently lost.
+   Hold the write lock in a separate tab, check in a person, immediately reload before releasing the lock, and confirm that the record is saved exactly once and the tab-local checkpoint is removed.
 4. Confirm Data → Show sample data restores only the sample content without replacing user data, and that sample restore can be undone.
 5. Delete all data and verify the first-use flow still has a clear next action.
 

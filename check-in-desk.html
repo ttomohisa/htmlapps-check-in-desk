@@ -1098,7 +1098,7 @@
       'use strict';
 
       const APP_CONFIG = {"$schema":"./schemas/app-config.schema.json","name":"Check-in Desk","nameJa":"受付・出欠チェック","slug":"check-in-desk","version":"1.0.4","description":"A fully local reusable-roster check-in and attendance tracker that runs as a single HTML file.","descriptionJa":"繰り返し使える名簿で受付・出欠・入退室を記録する、完全ローカル処理の単一HTMLツールです。","defaultLanguage":"auto","repository":{"owner":"ttomohisa","name":"htmlapps-check-in-desk"},"build":{"output":"dist/index.html","blockRuntimeNetwork":true,"selfExtract":{"enabled":true,"output":"dist/index.self-extract.html"},"sizeBudget":{"readableWarningMb":5,"selfExtractWarningMb":2}}};
-      const BUILD_MANIFEST = {"schemaVersion":2,"builder":"single-html-app-template/1.2","generatedAtUtc":"2026-12-22T17:03:01.9438760Z","app":{"name":"Check-in Desk","slug":"check-in-desk","version":"1.0.4"},"dependencies":[]};
+      const BUILD_MANIFEST = {"schemaVersion":2,"builder":"single-html-app-template/1.2","generatedAtUtc":"2026-12-22T17:09:24.4117087Z","app":{"name":"Check-in Desk","slug":"check-in-desk","version":"1.0.4"},"dependencies":[]};
       // Asset payloads are Base64 exactly once. The JSON bundle itself is embedded directly.
       const assetBundle = {"schemaVersion":2,"dependencies":{}};
       const blobUrls = new Set();
@@ -1279,11 +1279,14 @@
       };
 
       const STORAGE_KEY = `${APP_CONFIG.slug}:state-v1`;
+      // A short-lived, tab-scoped redo entry closes the reload gap while an async lock is pending.
+      const PENDING_KEY = STORAGE_KEY + ':pending';
       const LANGUAGE_KEY = `${APP_CONFIG.slug}:language`;
       const FOCUS_KEY = `${APP_CONFIG.slug}:reception-focus`;
       const SCHEMA_VERSION = 1;
       let storageReadFailure = false, storageWriteFailure = false, storageOverwriteBlocked = false;
       let storedRaw, storageConflict = false, unsavedEdits = false, pendingWrites = 0, writeSequence = 0;
+      let latestEdit = 0, replayPending = false, checkpointAvailable = false, exportedDraft = false;
       const $ = selector => document.querySelector(selector);
       const $$ = selector => Array.from(document.querySelectorAll(selector));
       let language = readStorage(LANGUAGE_KEY) || detectLanguage();
@@ -1351,32 +1354,64 @@
         const loaded=normalizeState(JSON.parse(raw));
         return !loaded.members.length&&!loaded.sessions.length&&!loaded.sampleDismissed ? sampleState() : loaded;
       }
+      function clearCheckpoint() {
+        checkpointAvailable=false;
+        try { sessionStorage.removeItem(PENDING_KEY); } catch {}
+      }
+      function checkpoint(raw){
+        try {
+          sessionStorage.setItem(PENDING_KEY,JSON.stringify({base:storedRaw,next:raw}));
+          checkpointAvailable=true;
+        } catch { clearCheckpoint(); }
+      }
       function loadState() {
-        try { storedRaw=localStorage.getItem(STORAGE_KEY); return stateFromRaw(storedRaw); }
-        catch { storageReadFailure=true; storageOverwriteBlocked=true; return blankState(true); }
+        let saved;
+        try { storedRaw=localStorage.getItem(STORAGE_KEY); saved=stateFromRaw(storedRaw); }
+        catch { storageReadFailure=storageOverwriteBlocked=true; return blankState(true); }
+        try {
+          const entry=sessionStorage.getItem(PENDING_KEY);
+          if(entry===null)return saved;
+          const {base,next}=JSON.parse(entry);
+          if(typeof next!=='string'||(base!==null&&typeof base!=='string'))throw new Error();
+          if(storedRaw===next){clearCheckpoint();return saved;}
+          const draft=normalizeState(JSON.parse(next));unsavedEdits=true;
+          if(storedRaw===base){checkpointAvailable=replayPending=true;}
+          else {
+            // A newer roster won the lock while this page was reloading. Offer the
+            // draft for export once, but never use the newer roster as the draft's base.
+            clearCheckpoint();storageConflict=true;
+          }
+          return draft;
+        }catch { clearCheckpoint();return saved; }
       }
       function warningKey() {
         return storageConflict ? 'storageConflict' : storageOverwriteBlocked ? 'storageReadFailed' : storageWriteFailure ? 'storageWriteFailed' : '';
       }
       function showSaveWarning() { renderData(); toast(t(warningKey()),{tone:'warning',duration:9000}); }
-      function persist(onSaved, replacement=null) {
+      function persist(onSaved, replacement=null, replay=false) {
         const seq=++writeSequence, next=replacement || state;
-        next.updatedAt=new Date().toISOString();
+        if(!replay)next.updatedAt=new Date().toISOString();
         const raw=JSON.stringify(next);
         // Normal edits remain available for JSON export even if the disk is full.
         // Restore/reset, on the other hand, may only replace memory AFTER a successful write.
-        if(!replacement){unsavedEdits=true;renderAll();}
+        if(!replacement){
+          latestEdit=seq;unsavedEdits=true;exportedDraft=false;
+          if(!storageConflict&&!storageOverwriteBlocked)checkpoint(raw);
+          renderAll();
+        }
         ++pendingWrites;
         const commit = () => {
-          if (replacement && seq !== writeSequence) return false;
+          // Coalesce normal writes: only the latest visible draft may advance the base.
+          // A staged destructive operation still waits for any ordinary edit before it.
+          if (replacement ? seq!==writeSequence : seq!==latestEdit) return false;
           try {
             const current=localStorage.getItem(STORAGE_KEY);
-            if(current!==storedRaw){ storageConflict=true; showSaveWarning(); return false; }
+            if(storageConflict || current!==storedRaw){ storageConflict=true; clearCheckpoint(); showSaveWarning(); return false; }
             if(storageOverwriteBlocked && !replacement){ showSaveWarning(); return false; }
             localStorage.setItem(STORAGE_KEY,raw);
           } catch { storageWriteFailure=true; showSaveWarning(); return false; }
           storedRaw=raw;
-          if(seq===writeSequence)unsavedEdits=false;
+          clearCheckpoint();unsavedEdits=false;
           storageConflict=storageReadFailure=storageOverwriteBlocked=storageWriteFailure=false;
           if(replacement){state=replacement;renderAll();}else renderData();
           if(seq===writeSequence && onSaved)onSaved();
@@ -1418,6 +1453,13 @@
           AppToast.dismiss(); renderAll();
         } catch {storageReadFailure=storageOverwriteBlocked=true; showSaveWarning();}
       }
+      window.addEventListener('beforeunload',e=>{
+        // If a checkpoint couldn't be made or a durable save failed, don't silently
+        // abandon the only copy. The persistent warning also works without browser dialogs.
+        if(unsavedEdits && !exportedDraft && (!checkpointAvailable || storageWriteFailure || storageConflict)){
+          e.preventDefault();e.returnValue='';
+        }
+      });
       window.addEventListener('storage',e=>{if(e.key===STORAGE_KEY || e.key===null)syncFromOtherTab();});
       function readStorage(key) { try { return localStorage.getItem(key); } catch { return null; } }
       function writeStorage(key, value) { try { localStorage.setItem(key, value); } catch {} }
@@ -1639,7 +1681,7 @@
       }
       function exportAttendance(){const rows=attendanceRows(state.sessions);download('check-in-history.csv','\ufeff'+rows.map(r=>r.map(csvEscape).join(',')).join('\r\n'),'text/csv;charset=utf-8');}
       function exportSessionAttendance(sessionId){const x=sessionById(sessionId);if(!x)return;const rows=attendanceRows([x]);download(`${safeFilenameBase(x.name)}.csv`,'\ufeff'+rows.map(r=>r.map(csvEscape).join(',')).join('\r\n'),'text/csv;charset=utf-8');}
-      function exportBackup(){download(`check-in-desk-backup-${new Date().toISOString().slice(0,10)}.json`,JSON.stringify({app:'check-in-desk',schemaVersion:SCHEMA_VERSION,exportedAt:new Date().toISOString(),data:state},null,2),'application/json;charset=utf-8');}
+      function exportBackup(){download(`check-in-desk-backup-${new Date().toISOString().slice(0,10)}.json`,JSON.stringify({app:'check-in-desk',schemaVersion:SCHEMA_VERSION,exportedAt:new Date().toISOString(),data:state},null,2),'application/json;charset=utf-8');exportedDraft=true;}
       function importBackup(file){
         const reader=new FileReader();
         const finish=()=>{$('#backupInput').value='';};
@@ -1703,6 +1745,8 @@
       $('#buildVersion').textContent=$('#footerVersion').textContent=`v${APP_CONFIG.version}`;
       const built = BUILD_MANIFEST.generatedAtUtc;
       $('#builtAt').textContent = built ? built.replace('T',' ').replace(/\.\d+Z$/, ' UTC') : '—'; applyLanguage(); showPage('reception'); if(storageReadFailure){toast(t('storageReadFailed'),{tone:'warning',duration:10000});} if(receptionFocus)requestAnimationFrame(()=>$('#receptionSearch')?.focus({preventScroll:true}));
+      if(replayPending){replayPending=false;persist(undefined,null,true);}
+      else if(storageConflict)showSaveWarning();
     })();
   </script>
 </body>

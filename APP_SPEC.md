@@ -44,6 +44,7 @@ A successful session lets the user keep one roster, start a named check-in, reco
 - In Entry / Exit mode, Checked in / `present` means at least one effective entry, including a person who later exited; the new export preserves this meaning.
 - Reception group selectors distinguish a literal `__ungrouped__` group (and any other actual name) from the synthetic No group option without changing stored group values or schema.
 - JSON full backup/restore validates the complete v1 roster, session snapshots, event history and references before offering replacement. A canceled, invalid, unsupported or failed restore must not replace the current state; a full reset must also wait for a successful write before replacing the in-memory state. Existing valid v1 backups remain supported.
+- Stage pending ordinary edits in tab-scoped sessionStorage for recovery after an immediate reload; clear the checkpoint after a successful commit. Only replay against its original stored revision.
 - Do not silently overwrite another tab’s newer saved revision. If browser storage cannot save an edit, distinguish that from a successful write, show a persistent warning, and preserve ordinary pending edits for JSON backup before reload.
 - Full-data reset with destructive confirmation.
 - Japanese and English in the same HTML.
