@@ -30,8 +30,9 @@ async function exerciseActions(page, width, height, label) {
 
 // Check rendered geometry, including clipping by an ancestor (isVisible alone misses it).
 async function auditHeader(page, label) {
-  const badge = page.locator('header #versionBadge');
-  assert.equal(await badge.textContent(), 'v' + require('../app.config.json').version, label + ': current header version');
+  assert.equal(await page.locator('header #versionBadge').count(), 0, label + ': no version in header');
+  const badge = page.locator('header #brandName');
+  assert.equal(await badge.textContent(), (await page.locator('html').getAttribute('lang')) === 'ja' ? require('../app.config.json').nameJa : require('../app.config.json').name, label + ': complete app name');
   assert.equal(await badge.isVisible(), true, label + ': version visible');
   const clipped = await badge.evaluate(el => {
     const r = el.getBoundingClientRect(), problems = [];
@@ -44,7 +45,7 @@ async function auditHeader(page, label) {
     }
     return problems;
   });
-  assert.deepEqual(clipped, [], label + ': complete header version remains readable');
+  assert.deepEqual(clipped, [], label + ': complete header title remains readable');
   const help = page.locator('#helpButton svg');
   assert.equal(await help.isVisible(), true, label + ': Help icon visible');
   assert.ok(await help.evaluate(svg => {
@@ -57,9 +58,39 @@ async function auditHeader(page, label) {
   }
 }
 
+// Exercise the production UI, rather than injecting a pre-populated store.
+async function checkFirstSession(page, language, width, label) {
+  const badge = page.locator('#localBadge');
+  await page.locator('#clearSampleButton').click(); await page.locator('#appConfirmCancel').click();
+  assert.ok(await page.locator('#sampleDataBanner').isVisible(), label + ': cancelled sample removal');
+  await page.locator('#clearSampleButton').click(); await page.locator('#appConfirmOk').click();
+  assert.equal(await page.locator('#sampleDataBanner').isVisible(), false);
+  await page.locator('#startSessionButton').click(); await page.locator('#cancelMemberDialog').click();
+  const picker = page.waitForEvent('filechooser');
+  await page.locator('#rosterShortcut').click();
+  await (await picker).setFiles({name:'synthetic.csv',mimeType:'text/csv',buffer:Buffer.from('name,id,group,note\nDesk Test,DESK-001,Demo,')});
+  await page.locator('#confirmCsvImportButton').click();
+  assert.equal(await badge.isVisible(), false, label + ': privacy label only at the desk entrance');
+  await page.locator('#rosterStart').click();
+  await page.locator('#sessionNameInput').fill('Synthetic desk');
+  const mode = page.locator('[data-session-mode="checkin"]'); await mode.focus(); await page.keyboard.press('Space');
+  assert.ok(await page.locator('#sessionDialog').isVisible(), label + ': keyboard mode picker stays open');
+  await page.locator('#sessionForm button[type="submit"]').click();
+  assert.equal(await badge.isVisible(), false);
+  await page.locator('#focusReceptionButton').click();
+  await auditHeader(page, label + ': focused reception');
+  await page.locator('#exitFocusHeaderButton').click();
+  await page.locator('#receptionSearch').fill('DESK-001'); await page.locator('#receptionSearch').press('Enter');
+  assert.equal(await page.locator('#metricPresent').textContent(), '1');
+  assert.equal(await page.locator('#listEmptyTitle').textContent(), language === 'ja' ? '全員の受付が済みました' : 'Everyone is checked in');
+  await page.reload(); await page.locator('#endSessionButton').waitFor();
+  assert.equal(await page.locator('#metricPresent').textContent(), '1');
+  await page.locator('#endSessionButton').click(); await page.locator('#appConfirmOk').click();
+  assert.equal(await badge.isVisible(), width > PHONE_WIDTH);
+}
 async function main() {
   fs.mkdirSync(artifacts, {recursive:true});
-  const browser = await chromium.launch();
+  const browser = await chromium.launch(process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH ? {executablePath:process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH} : {});
   try {
     const cases = [];
     for (const language of ['ja', 'en']) {
@@ -110,7 +141,13 @@ async function main() {
 
         const body = page.locator('#helpDialog .dialog-body');
         await body.evaluate(el => { el.scrollTop = el.scrollHeight; });
-        const finalItem = page.locator('#helpDialog .dialog-body p:visible, #helpDialog .dialog-body li:visible').last();
+        await page.locator('#helpDialog .build-details > summary').focus();
+        await page.keyboard.press('Enter');
+        assert.ok(await page.locator('#helpDialog').isVisible(), label + ': keyboard disclosure must not dismiss Help');
+        assert.equal(await page.locator('#buildVersion').textContent(), 'v' + require('../app.config.json').version);
+        assert.match(await page.locator('#builtAt').textContent(), /UTC$/);
+        const finalItem = page.locator('#builtAt');
+        await finalItem.scrollIntoViewIfNeeded();
         const end = await finalItem.evaluate(el => { const r = el.getBoundingClientRect(), b = el.closest('.dialog-body').getBoundingClientRect(), d = el.closest('dialog').getBoundingClientRect(); return {top:r.top,bottom:r.bottom,clipTop:Math.max(0,b.top,d.top),clipBottom:Math.min(innerHeight,b.bottom,d.bottom)}; });
         assert.ok(end.top >= end.clipTop - 1 && end.bottom <= end.clipBottom + 1, label + ': final Help guidance reachable ' + JSON.stringify(end));
         assert.ok(await body.evaluate(el => el.scrollWidth <= el.clientWidth + 1), label + ': Help width');
@@ -126,6 +163,7 @@ async function main() {
         await page.locator(HELP).click();
         await page.locator('#helpDialog').locator(CLOSE).first().click();
         assert.equal(await page.locator('#helpDialog').isVisible(), false, label + ': Help reopens and closes');
+        if (file === 'dist/index.html' && [1360,320].includes(width)) await checkFirstSession(page, language, width, label);
         assert.deepEqual(errors, [], label + ': console errors');
         assert.deepEqual(requests, [], label + ': no external runtime requests');
         console.log('PASS ' + label);

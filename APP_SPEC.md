@@ -15,8 +15,8 @@ A successful session lets the user keep one roster, start a named check-in, reco
 
 ## 3. Core user flow
 
-1. Add people manually or import a roster CSV.
-2. Start a new check-in session, choose all members or one group, and choose Check-in or Entry / Exit mode.
+1. Practice with the sample roster, or remove the sample and use Add member / Import roster CSV directly from the empty Check-in screen.
+2. From Check-in or a non-empty roster, start a new check-in session, choose all members or one group, and choose Check-in or Entry / Exit mode.
 3. Search / filter the roster and tap the primary action for each arriving person. A focused reception view can hide management navigation; if search leaves one actionable person, Enter records the action.
 4. Add walk-ins for the current session, optionally adding them to the reusable roster.
 5. End the session and review history / the attendance matrix.
@@ -43,7 +43,8 @@ A successful session lets the user keep one roster, start a named check-in, reco
 - Shown CSV retains the existing 11 attendance columns, UTF-8 BOM, CRLF records and CSV quoting. It never mutates attendance or the roster. Existing all-history and per-session exports remain full-scope.
 - In Entry / Exit mode, Checked in / `present` means at least one effective entry, including a person who later exited; the new export preserves this meaning.
 - Reception group selectors distinguish a literal `__ungrouped__` group (and any other actual name) from the synthetic No group option without changing stored group values or schema.
-- JSON full backup/restore with replace confirmation.
+- JSON full backup/restore validates the complete v1 roster, session snapshots, event history and references before offering replacement. A canceled, invalid, unsupported or failed restore must not replace the current state; a full reset must also wait for a successful write before replacing the in-memory state. Existing valid v1 backups remain supported.
+- Do not silently overwrite another tab’s newer saved revision. If browser storage cannot save an edit, distinguish that from a successful write, show a persistent warning, and preserve ordinary pending edits for JSON backup before reload.
 - Full-data reset with destructive confirmation.
 - Japanese and English in the same HTML.
 - Smartphone bottom navigation with four pages: Check-in, Roster, History, Data. Desktop uses the same four explicit tabs.
@@ -66,13 +67,15 @@ A successful session lets the user keep one roster, start a named check-in, reco
 
 ## 7. UX and accessibility
 
-- Hide only the informational app footer at the existing 600px mobile breakpoint. Preserve functional navigation/action bars, their safe-area clearance, and the wider-screen footer.
+- Use the same type and size for the Japanese and English header title. It must fit at 320px with the language and Help controls; do not put a version badge in the header.
+- Keep the local-processing badge at the upper right of Check-in setup on desktop. Hide it on other pages, during a session, and on phones. Help always explains local storage. On phones, hide the informational footer but preserve the functional bottom navigation, tap targets and safe-area clearance. The desktop footer includes the version, MIT License and repository link.
+- Place version, MIT License and the actual standalone build time in UTC in the expandable final Help section. Close Help with its close control, Escape or a backdrop click.
 
 - Header language control shows the target EN / JA, with matching localized aria-label and title (`英語に切り替え` / `Switch to Japanese`). Switching language preserves current data and useful UI state. Privacy remains `完全ローカル処理` / `Fully local processing`, and Help is localized.
 
 - While any native modal is open, root and body scrolling are locked. Existing Help and form shells retain their layout. Confirmation dialogs use a non-shrinking header and an internally scrollable body so the message and actions remain reachable on short screens. Close, Cancel, Escape, backdrop dismissal, focus restoration, and action semantics stay unchanged.
 - Mobile-first from 320px.
-- Reception prioritizes the Pending list; the count drops as people are checked in.
+- Reception prioritizes the Pending list; the count drops as people are checked in. The unfiltered Pending list distinguishes everyone having checked in from a search or group filter that simply has no matches. In Entry / Exit mode completion means everyone has entered at least once, not that everyone is currently inside.
 - Reception view removes management navigation from the visual workspace but is explicitly not a security lock.
 - Primary check-in actions are at least 44px tall on smartphones.
 - Names and long notes cannot force horizontal page scrolling.
@@ -102,7 +105,7 @@ Current Chrome and Edge are the primary release targets. Firefox and Safari are 
 - Check-in cancellation and Entry / Exit history behave consistently.
 - Walk-ins can remain session-only or be added to the roster.
 - CSV roster import accepts a header row (`name,id,group,note` or common Japanese equivalents) and a simple first-column-name file. The supported format is visible in-app and a template can be downloaded. Before import, duplicates / skipped rows are shown and duplicate candidates are excluded by default.
-- Japanese and English fit at 360px without horizontal page scrolling.
+- Japanese and English fit at 320px without horizontal page scrolling, including the full title in normal and focused reception views.
 - Clearing all sample/user data leaves a usable first-run path; roster search/group filters never leave a blank unexplained panel.
 - No camera, face model, ONNX runtime, or biometric data remains in the application.
 

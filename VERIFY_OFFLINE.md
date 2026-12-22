@@ -13,7 +13,7 @@ Use this checklist before publishing Check-in Desk.
 
 ## Core workflow
 
-1. Clear the built-in sample data. Confirm the Check-in page explains that a roster is required and the primary action opens member registration.
+1. On first use, distinguish the sample roster from your own. Clear the built-in sample. In Check-in, open member registration; cancel. Open the CSV picker from the same screen and cancel. Neither operation should add anyone. Import a synthetic file and start a session directly from Roster.
 2. Add, edit, and delete a member; verify destructive confirmation and Undo.
 3. Use the CSV info icon, save the CSV template, and import `test-data/check-in-roster-test.csv`.
 4. Import `check-in-roster-edge-cases.csv` and confirm duplicate/conflict/skipped-row review behaves correctly.
@@ -24,21 +24,23 @@ Use this checklist before publishing Check-in Desk.
 9. End the session. Confirm the completion toast offers a direct History action.
 10. Open session details, export the single-session CSV, rename the session with Undo, delete the completed session with Undo, and inspect the attendance matrix.
 11. Repeat the key flow in Entry / Exit mode, including entry, exit, re-entry, and Undo.
-12. Save an all-history CSV.
+12. Save an all-history CSV. Record the last pending person with no search or group filter: verify the completion message. Filter to a name that does not exist and verify the no-matches message instead.
 
 ## Backup and recovery
 
 1. Save a JSON backup.
 2. Make visible changes, then restore the backup and confirm replace confirmation appears and the previous state returns.
-3. Try an invalid JSON file and confirm current data is not replaced.
+3. Try malformed JSON, an unsupported version, duplicate IDs, and an event that points to a missing participant. None may replace the roster. Confirm that a valid v1 backup still restores after explicit confirmation.
+   In isolated synthetic storage, simulate a failed write during a normal edit, restore and full reset. A normal edit must warn and allow a JSON rescue; restore and reset must not replace current data. Try competing edits from two tabs and check that newer stored records are not silently lost.
 4. Confirm Data → Show sample data restores only the sample content without replacing user data, and that sample restore can be undone.
 5. Delete all data and verify the first-use flow still has a clear next action.
 
 ## UI / accessibility
 
-1. Check Japanese and English at desktop width, tablet width, 390px, and 360px.
+1. Check Japanese and English at desktop width, tablet width, 390px, 360px, and 320px, including focused reception. The header title must remain fully visible at the same type size in both languages; it has no version badge.
+   On desktop, check the local badge at the upper right in reception setup only; confirm that it disappears on other pages and once the session begins. On phones, confirm that the badge and informational footer are hidden while functional navigation remains available outside reception view.
 2. Confirm no horizontal page scrolling, overlapping fixed UI, clipped dialogs, or hidden bottom content.
-3. Confirm the Help dialog scrolls to its final note on short desktop and smartphone viewports.
+3. Scroll Help on short desktop and phone viewports. Expand the final app information and compare the version and UTC timestamp with the built HTML. Confirm MIT License is listed; verify the desktop version/license/footer link. Close Help via ×, Escape, and backdrop, checking focus return each time.
 4. Navigate interactive controls with the keyboard and confirm visible focus on buttons, inputs, selects, and dialog actions.
 5. Confirm Escape closes dialogs; in Reception view, Escape clears search first and then exits focused reception when appropriate.
 6. Test long names, IDs, group names, and notes for layout wrapping/truncation.
@@ -54,6 +56,7 @@ Use this checklist before publishing Check-in Desk.
 ## Release assets and documentation
 
 - `assets/favicon.svg` matches the app header icon and embedded favicon.
-- `assets/screenshot.png`, `assets/screenshot-en.png`, and `assets/screenshot-mobile.png` show the current UI/version.
+- Review all three screenshots and both language walkthroughs in `assets/` against the current desk, including the count, active filters, and full header. They use synthetic data, not a real roster.
+- After a version-bump merge, compare the tag target with the exact merge commit. Download the two HTML files, ZIP and checksum list from the Release; verify checksums and archive contents. Compare the GitHub Pages HTML with the regular Release HTML. Check Browser Kitty separately; its catalog is not deployed by this repository.
 - README / README.ja / APP_SPEC / CHANGELOG / SECURITY / THIRD_PARTY_NOTICES describe the current behavior.
 - `test-data/` fixtures are present and documented.

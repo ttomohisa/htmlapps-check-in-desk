@@ -5,3 +5,9 @@ dist/*
 *.part
 .DS_Store
 Thumbs.db
+
+# Local browser test output
+test-results/
+
+# Python release workflow tests
+__pycache__/

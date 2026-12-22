@@ -120,7 +120,7 @@ function boot(file, language = 'en') {
   ];
   const data = {schemaVersion:1,members,sessions:[],activeSessionId:null,sampleDismissed:true};
   const stored = new Map([['check-in-desk:state-v1',JSON.stringify(data)],['check-in-desk:language',language]]);
-  const context = vm.createContext({document,window:{addEventListener(){},scrollTo(){}},HTMLElement:Element,navigator:{language},
+  const context = vm.createContext({document,window:{addEventListener(){},scrollTo(){}},HTMLElement:Element,navigator:{language,locks:{request:(_name,commit)=>Promise.resolve(commit())}},
     localStorage:{getItem:k=>stored.get(k)||null,setItem:(k,v)=>stored.set(k,v)},sessionStorage:{getItem:()=>null,setItem(){}},
     Blob,URL:{createObjectURL(blob){const url=`blob:test-${blobs.size}`;blobs.set(url,blob);return url;},revokeObjectURL:url=>blobs.delete(url)},
     FileReader:class {readAsText(file){this.result=file.content;fileRead=this.onload();}},Intl,TextDecoder,TextEncoder,Uint8Array,atob,btoa,structuredClone,
@@ -137,6 +137,7 @@ function boot(file, language = 'en') {
   return {
     ...app, get state(){return app.state;}, node, filters, modes, stored, downloads, document,
     async restore(data){app.importBackup({content:JSON.stringify({app:'check-in-desk',data})});node('#appConfirmOk').click();await fileRead;},
+    failWrites(){context.localStorage.setItem=()=>{throw new Error('QuotaExceededError');};},
     async reset(){const pending=app.resetAll();node('#appConfirmOk').click();await pending;},
     openExport(){node('#exportReceptionButton').click();},
     submitExport(){node('#receptionExportForm').dispatch('submit');},
@@ -353,7 +354,8 @@ for (const file of targets) for (const language of ['ja','en']) {
       assert.equal(app.node('#helpButton').getAttribute('aria-label'),help);assert.equal(app.node('#helpButton').title,help);assert.equal(app.node('#helpTitle').textContent,help);
       assert.equal(app.document.querySelectorAll('[data-i18n]').some(el => el.dataset.i18n === 'helpDialogs'), false, 'Help excludes layout audit commentary');
       app.node('#helpButton').click();assert.equal(app.node('#helpDialog').open,true);app.node('#closeHelpButton').click();assert.equal(app.node('#helpDialog').open,false);
-      assert.equal(app.node('#versionBadge').textContent,'v'+JSON.parse(fs.readFileSync(path.join(root,'app.config.json'),'utf8')).version);
+      assert.equal(app.node('#versionBadge'),null,'no version in header');
+      assert.equal(app.node('#buildVersion').textContent,'v'+JSON.parse(fs.readFileSync(path.join(root,'app.config.json'),'utf8')).version);
       button.click();
     }
   });
@@ -377,3 +379,50 @@ for (const file of targets) test(`${file}: phone footer hides without removing r
   assert.match(mobile, /\.app-mobile-bottom-bar\s*\{[^}]*display:\s*grid/);
   assert.match(mobile, /body\.has-mobile-bottom-bar\s*\{[^}]*padding-bottom:/);
 });
+
+for (const file of targets) for (const lang of ['ja','en']) {
+  test(`${file} / ${lang}: reports full attendance separately from an empty search`, () => {
+    const app=boot(file,lang); app.start();
+    for (const id of ['FAKE-001','FAKE-002','FAKE-003']) {app.search(id);app.key();}
+    const done=lang==='ja'?'全員の受付が済みました':'Everyone is checked in';
+    assert.equal(app.node('#listEmptyTitle').textContent,done);
+    app.search('No match'); assert.notEqual(app.node('#listEmptyTitle').textContent,done);
+  });
+}
+
+for (const file of targets) {
+  const key='check-in-desk:state-v1';
+  test(`${file}: corrupt nested backups and future versions leave the current roster intact`,async()=>{
+    const app=boot(file), baseline=app.stored.get(key);
+    const sample=JSON.parse(fs.readFileSync(path.join(root,'test-data/check-in-desk-backup-test.json'),'utf8')).data;
+    for(const corrupt of [
+      x=>delete x.members[1].name, x=>{x.sessions[0].targetMembers[0].group={};},
+      x=>{x.sessions[0].events[0].id=x.sessions[0].events[1].id;},
+      x=>{x.sessions[0].events[0].type='reversal';x.sessions[0].events[0].targetEventId='missing';},
+      x=>{x.schemaVersion=2;}
+    ]){
+      const bad=structuredClone(sample);corrupt(bad);await app.restore(bad);
+      assert.equal(app.stored.get(key),baseline);assert.equal(app.node('#appConfirmDialog').open,false);
+      assert.equal(app.node('#appToast').dataset.tone,'warning');
+    }
+    const old=structuredClone(sample);old.members=[];delete old.schemaVersion;
+    await app.restore(old);
+    assert.deepEqual(JSON.parse(app.stored.get(key)).sessions,old.sessions,'history survives deleted roster members and legacy v1');
+  });
+  test(`${file}: a stale write cannot replace an update even before the storage event arrives`,()=>{
+    const app=boot(file), updated=JSON.parse(app.stored.get(key));
+    updated.members.push({id:'another-tab',name:'Other change'});const raw=JSON.stringify(updated);
+    app.stored.set(key,raw);app.start();
+    assert.equal(app.stored.get(key),raw);assert.equal(app.node('#appToast').dataset.tone,'warning');
+  });
+  test(`${file}: failed writes retain exportable edits and cannot claim a successful restore/reset`,async()=>{
+    const app=boot(file), raw=app.stored.get(key);app.failWrites();app.start();
+    assert.equal(app.stored.get(key),raw);assert.equal(app.node('#appToast').dataset.tone,'warning');
+    const memory=JSON.stringify(app.state);
+    app.node('#exportBackupButton').click();
+    assert.deepEqual(JSON.parse(await app.downloads.at(-1).blob.text()).data,JSON.parse(memory));
+    await app.restore({members:[],sessions:[],sampleDismissed:true});await app.reset();
+    assert.equal(JSON.stringify(app.state),memory);assert.equal(app.stored.get(key),raw);
+    assert.equal(app.node('#appToast').dataset.tone,'warning');
+  });
+}

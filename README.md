@@ -8,17 +8,15 @@
 
 A privacy-focused, single-HTML check-in and attendance tracker for reusable rosters. Keep a roster on one device, run repeated check-in or entry/exit sessions, review history, and export CSV or JSON without sending roster or attendance data to an application server.
 
-Use **EN / JA** in the header to switch language without clearing your search or saved data. The adjacent Help button and local-processing badge follow the selected language.
-
-The background page stays still while a dialog is open. If a confirmation is taller than the screen, scroll inside its body to reach the actions. The close button stays visible at the top.
-
-## 🚀 Live demo
+## Live demo
 
 ### [Open Check-in Desk on GitHub Pages](https://ttomohisa.github.io/htmlapps-check-in-desk/)
 
 GitHub Pages delivers the initial HTML. After it loads, roster management, check-in records, history, CSV import/export, and JSON backup/restore are processed locally in the browser. The app does not upload roster or attendance data to an application server.
 
-[![Check-in Desk screenshot](assets/screenshot-en.png)](https://ttomohisa.github.io/htmlapps-check-in-desk/)
+[![Two people checked in and four still pending for a workshop.](assets/screenshot-en.png)](https://ttomohisa.github.io/htmlapps-check-in-desk/)
+
+[13-second walkthrough](assets/check-in-desk-en.mp4) · [Phone reception view (Japanese)](assets/screenshot-mobile.png)
 
 ## Features
 
@@ -40,12 +38,7 @@ Just [open the demo](https://ttomohisa.github.io/htmlapps-check-in-desk/). No in
 
 ### Use the standalone HTML
 
-1. Download or clone this repository.
-2. Run `build-standalone.bat` on Windows.
-3. Copy `dist/index.html` wherever you need it.
-4. Open the single file in a current browser.
-
-The app has no runtime package download. The build uses the repository template tooling to generate and verify the standalone files.
+Download the regular HTML from [GitHub Releases](https://github.com/ttomohisa/htmlapps-check-in-desk/releases/latest) and open it directly in your browser. No build or installation is required. To build from source on Windows, run `build-standalone.bat` and open `dist/index.html`.
 
 ### Use the smaller self-extracting HTML
 
@@ -55,13 +48,12 @@ No application data is uploaded during unpacking.
 
 ## Usage
 
-1. Add people under **Roster**, or import a roster CSV and review possible duplicates / skipped rows before adding it.
-2. Under **Check-in**, choose **Start new check-in** and select all members or one group.
-3. Choose **Check-in** or **Entry / Exit** mode.
-4. Search for arriving people and record them. At a staffed desk, **Reception view** hides management navigation. When one actionable search result remains, press Enter to record it.
-5. Use **Add walk-in** for someone not already on the roster. You can optionally add that person to the reusable roster too.
-6. End the check-in and review it under **History**. Completed sessions remain on the device until you delete them or clear browser storage.
-7. Export roster / history CSV when needed, and save a JSON backup before moving devices or clearing browser data.
+1. Try the sample roster on first use. Before using your own list, choose **Remove sample data** and choose **Add member** or **Import roster CSV**.
+2. Choose **Start new check-in** from **Check-in** or **Roster**. Name the session, choose everyone or one group, then select **Check-in** or **Entry / Exit**.
+3. Search by name or ID and record each arrival. You can press Enter when only one actionable person matches. Use **Add walk-in** for an unlisted visitor, or **Reception view** to hide the management tabs.
+4. Select **End check-in**. Open **History** to see who came and review the activity log. Your roster is ready for the next session. Before moving devices, save a JSON backup from **Data**.
+
+The header’s **EN / JA** switch keeps your roster and search in place. Open **?** and expand **About this app** at the end of Help for the version, license and UTC build time. Close Help with ×, Escape, or a click on the backdrop.
 
 ### Export the shown reception
 
@@ -111,16 +103,11 @@ Regression fixtures are included in `test-data/`:
 - `check-in-roster-1000.csv` — 1,000-member roster for import, filtering, and search checks.
 - `check-in-desk-backup-test.json` — complete JSON backup with a roster and historical sessions.
 
-## Publish with GitHub Pages
+## Releases and GitHub Pages
 
-This repository includes a workflow that builds the standalone HTML and deploys it to GitHub Pages.
+A PR preview is not a release. Merge a PR that increases the version in `app.config.json` into `main`. After the Windows build and checks pass for that commit, the publishing workflow creates its `vX.Y.Z` tag and [GitHub Release](https://github.com/ttomohisa/htmlapps-check-in-desk/releases) with four assets: regular HTML, self-extracting HTML, ZIP and SHA256SUMS.txt. A merge that leaves the version unchanged does not create a release. The workflow will not move a tag that points to a different commit.
 
-1. Push the repository to GitHub as `htmlapps-check-in-desk`.
-2. Open **Settings → Pages → Build and deployment → Source** and select **GitHub Actions**.
-3. Push to `main`, or manually run **Deploy standalone app to GitHub Pages** from the Actions tab.
-4. After a successful deployment, the demo is available at `https://ttomohisa.github.io/htmlapps-check-in-desk/`.
-
-Each push to `main` rebuilds the standalone files and runs the repository verification before publishing.
+[GitHub Pages](https://ttomohisa.github.io/htmlapps-check-in-desk/) is a separate deployment. It updates after a successful build and Pages deployment from `main`. Select **GitHub Actions** in **Settings → Pages → Source**.
 
 ## Development and build layout
 
@@ -174,6 +161,8 @@ See [VERIFY_OFFLINE.md](VERIFY_OFFLINE.md) for the release regression checklist.
 - The generated HTML contains a Content Security Policy with `connect-src 'none'`.
 - CSV / JSON files are created only after an explicit save action.
 - Browser storage is not a durable backup. Clearing site data, browser policy, or device cleanup can remove it.
+
+If a save warning appears, keep the tab open and use **Data → Save JSON backup** before reloading. A full browser store or a conflicting edit in another tab can leave your latest changes only in this tab. A backup restore replaces data, not merges it; an invalid backup or a failed restore write does not replace the existing roster. A full reset also takes effect only after it can be saved.
 
 Save a JSON backup for roster / history data you need to keep or move to another device. Exported CSV and JSON files can contain names and attendance information and are not encrypted by this app.
 
