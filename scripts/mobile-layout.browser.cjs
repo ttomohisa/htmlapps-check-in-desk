@@ -30,8 +30,9 @@ async function exerciseActions(page, width, height, label) {
 
 // Check rendered geometry, including clipping by an ancestor (isVisible alone misses it).
 async function auditHeader(page, label) {
-  const badge = page.locator('header #versionBadge');
-  assert.equal(await badge.textContent(), 'v' + require('../app.config.json').version, label + ': current header version');
+  assert.equal(await page.locator('header #versionBadge').count(), 0, label + ': no version in header');
+  const badge = page.locator('header #brandName');
+  assert.equal(await badge.textContent(), (await page.locator('html').getAttribute('lang')) === 'ja' ? require('../app.config.json').nameJa : require('../app.config.json').name, label + ': complete app name');
   assert.equal(await badge.isVisible(), true, label + ': version visible');
   const clipped = await badge.evaluate(el => {
     const r = el.getBoundingClientRect(), problems = [];
@@ -44,7 +45,7 @@ async function auditHeader(page, label) {
     }
     return problems;
   });
-  assert.deepEqual(clipped, [], label + ': complete header version remains readable');
+  assert.deepEqual(clipped, [], label + ': complete header title remains readable');
   const help = page.locator('#helpButton svg');
   assert.equal(await help.isVisible(), true, label + ': Help icon visible');
   assert.ok(await help.evaluate(svg => {
@@ -57,9 +58,81 @@ async function auditHeader(page, label) {
   }
 }
 
+// Exercise the production UI, rather than injecting a pre-populated store.
+async function checkFirstSession(page, language, width, label) {
+  const badge = page.locator('#localBadge');
+  await page.locator('#clearSampleButton').click(); await page.locator('#appConfirmCancel').click();
+  assert.ok(await page.locator('#sampleDataBanner').isVisible(), label + ': cancelled sample removal');
+  await page.locator('#clearSampleButton').click(); await page.locator('#appConfirmOk').click();
+  assert.equal(await page.locator('#sampleDataBanner').isVisible(), false);
+  await page.locator('#startSessionButton').click(); await page.locator('#cancelMemberDialog').click();
+  const picker = page.waitForEvent('filechooser');
+  await page.locator('#rosterShortcut').click();
+  await (await picker).setFiles({name:'synthetic.csv',mimeType:'text/csv',buffer:Buffer.from('name,id,group,note\nDesk Test,DESK-001,Demo,')});
+  await page.locator('#confirmCsvImportButton').click();
+  assert.equal(await badge.isVisible(), false, label + ': privacy label only at the desk entrance');
+  await page.locator('#rosterStart').click();
+  await page.locator('#sessionNameInput').fill('Synthetic desk');
+  const mode = page.locator('[data-session-mode="checkin"]'); await mode.focus(); await page.keyboard.press('Space');
+  assert.ok(await page.locator('#sessionDialog').isVisible(), label + ': keyboard mode picker stays open');
+  await page.locator('#sessionForm button[type="submit"]').click();
+  assert.equal(await badge.isVisible(), false);
+  await page.locator('#focusReceptionButton').click();
+  await auditHeader(page, label + ': focused reception');
+  await page.locator('#exitFocusHeaderButton').click();
+  // Hold a real origin lock in a different tab. Do not let a fast development
+  // machine hide a lost attendance record between the tap and the disk write.
+  const holder = await page.context().newPage();
+  try {
+    await holder.goto(page.url());
+    await holder.evaluate(() => new Promise((ready, reject) => {
+      navigator.locks.request('check-in-desk:state-v1', () => new Promise(release => {
+        window.releaseTestLock = release; ready();
+      })).catch(reject);
+    }));
+    await page.locator('#receptionSearch').fill('DESK-001'); await page.locator('#receptionSearch').press('Enter');
+    assert.equal(await page.locator('#listEmptyTitle').textContent(), language === 'ja' ? '全員の受付が済みました' : 'Everyone is checked in');
+    // The old document must go away before its write can acquire the lock.
+    await page.reload();
+    await holder.evaluate(() => window.releaseTestLock());
+    await page.waitForFunction(() => {
+      const saved = JSON.parse(localStorage.getItem('check-in-desk:state-v1'));
+      const session = saved?.sessions.find(s => s.id === saved.activeSessionId);
+      return session?.events.filter(e => e.type === 'checkin').length === 1 && sessionStorage.getItem('check-in-desk:state-v1:pending')===null;
+    }, null, {timeout:5000});
+  } finally { await holder.close(); }
+  assert.equal(await page.locator('#metricPresent').textContent(),'1',label + ': rapid reload cannot drop or duplicate check-in');
+  await page.locator('#endSessionButton').click(); await page.locator('#appConfirmOk').click();
+  assert.equal(await badge.isVisible(), width > PHONE_WIDTH);
+}
+// Geometry is intentionally checked in a native engine: opening/cancelling a
+// picker or confirmation must not reflow the two backup actions.
+async function checkDataControls(page, language, label) {
+  await page.locator('[data-page-key="data"]:visible').click();
+  const actions = ['copySummaryButton','exportBackupButton','importBackupButton','restoreSampleButton','resetAllButton'];
+  for (const id of actions) {
+    const inside = await page.locator('#'+id).evaluate(el => {
+      const r=el.getBoundingClientRect(); return r.height>=44 && r.left>=0 && r.right<=innerWidth+1;
+    });
+    assert.ok(inside, label+': '+id+' tap target and width');
+  }
+  const positions = () => page.locator('.data-transfer-actions button').evaluateAll(nodes =>
+    nodes.map(el=>{const r=el.getBoundingClientRect();return [Math.round(r.x+scrollX),Math.round(r.y+scrollY)];}));
+  const before = await positions(), totals = await page.locator('#dataPage .metric-grid').innerText();
+  const chooser = page.waitForEvent('filechooser');
+  await page.locator('#importBackupButton').click(); await (await chooser).setFiles([]);
+  assert.deepEqual(await positions(), before, label+': cancelled picker preserves backup geometry');
+  await page.locator('#resetAllButton').click();
+  await page.waitForFunction(()=>document.activeElement.id==='appConfirmCancel');
+  await page.keyboard.press('Escape');
+  assert.equal(await page.locator('#appConfirmDialog').isVisible(),false);
+  assert.deepEqual(await positions(), before, label+': cancel deletion preserves backup geometry');
+  assert.equal(await page.locator('#dataPage .metric-grid').innerText(),totals);
+  await page.locator('[data-page-key="reception"]:visible').click();
+}
 async function main() {
   fs.mkdirSync(artifacts, {recursive:true});
-  const browser = await chromium.launch();
+  const browser = await chromium.launch(process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH ? {executablePath:process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH} : {});
   try {
     const cases = [];
     for (const language of ['ja', 'en']) {
@@ -110,7 +183,13 @@ async function main() {
 
         const body = page.locator('#helpDialog .dialog-body');
         await body.evaluate(el => { el.scrollTop = el.scrollHeight; });
-        const finalItem = page.locator('#helpDialog .dialog-body p:visible, #helpDialog .dialog-body li:visible').last();
+        await page.locator('#helpDialog .build-details > summary').focus();
+        await page.keyboard.press('Enter');
+        assert.ok(await page.locator('#helpDialog').isVisible(), label + ': keyboard disclosure must not dismiss Help');
+        assert.equal(await page.locator('#buildVersion').textContent(), 'v' + require('../app.config.json').version);
+        assert.match(await page.locator('#builtAt').textContent(), /UTC$/);
+        const finalItem = page.locator('#builtAt');
+        await finalItem.scrollIntoViewIfNeeded();
         const end = await finalItem.evaluate(el => { const r = el.getBoundingClientRect(), b = el.closest('.dialog-body').getBoundingClientRect(), d = el.closest('dialog').getBoundingClientRect(); return {top:r.top,bottom:r.bottom,clipTop:Math.max(0,b.top,d.top),clipBottom:Math.min(innerHeight,b.bottom,d.bottom)}; });
         assert.ok(end.top >= end.clipTop - 1 && end.bottom <= end.clipBottom + 1, label + ': final Help guidance reachable ' + JSON.stringify(end));
         assert.ok(await body.evaluate(el => el.scrollWidth <= el.clientWidth + 1), label + ': Help width');
@@ -126,6 +205,10 @@ async function main() {
         await page.locator(HELP).click();
         await page.locator('#helpDialog').locator(CLOSE).first().click();
         assert.equal(await page.locator('#helpDialog').isVisible(), false, label + ': Help reopens and closes');
+        if (file === 'dist/index.html' && [1360,320].includes(width)) {
+          await checkDataControls(page,language,label);
+          await checkFirstSession(page,language,width,label);
+        }
         assert.deepEqual(errors, [], label + ': console errors');
         assert.deepEqual(requests, [], label + ': no external runtime requests');
         console.log('PASS ' + label);

@@ -8,6 +8,8 @@ on:
     paths:
       - "src/**"
       - "scripts/**"
+      - "tests/**"
+      - ".github/workflows/deploy-pages.yml"
       - "app.config.json"
       - "dependencies.json"
       - "dependencies.lock.json"
@@ -29,6 +31,9 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@v6
+
+      - name: Test publication rules without publishing
+        run: python tests/version-release.test.py
 
       - name: Build and verify standalone HTML
         shell: pwsh

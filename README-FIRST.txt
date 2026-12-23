@@ -1,9 +1,15 @@
 Check-in Desk / 受付・出欠チェック
 
-1. Source: src/index.template.html
-2. Product contract: APP_SPEC.md
-3. Build on Windows: build-standalone.bat
-4. Repository check: scripts\check-repository.ps1
-5. Release files: dist\index.html and dist\index.self-extract.html
+日本語: ZIPを展開し、dist/index.html をブラウザーで開いてください。
+インストールやアカウントは不要です。使い方は README.ja.md をご覧ください。
+名簿・受付履歴の保存先はこのブラウザーです。HTMLやZIPをコピーしても、
+記録は移りません。端末を移る前に「データ」でJSONバックアップを保存してください。
 
-The app stores roster and attendance history locally in the browser and performs no runtime network request.
+English: Unzip the release and open dist/index.html in your browser.
+No installation or account is required. See README.md for instructions.
+Your roster and session history stay in this browser, not in the HTML or ZIP.
+Before moving to a new device, open Data and save a JSON backup.
+
+The smaller dist/index.self-extract.html requires DecompressionStream.
+Source and build instructions: https://github.com/ttomohisa/htmlapps-check-in-desk
+License: MIT (see LICENSE).

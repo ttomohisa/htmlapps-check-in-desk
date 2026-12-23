@@ -120,7 +120,7 @@ function boot(file, language = 'en') {
   ];
   const data = {schemaVersion:1,members,sessions:[],activeSessionId:null,sampleDismissed:true};
   const stored = new Map([['check-in-desk:state-v1',JSON.stringify(data)],['check-in-desk:language',language]]);
-  const context = vm.createContext({document,window:{addEventListener(){},scrollTo(){}},HTMLElement:Element,navigator:{language},
+  const context = vm.createContext({document,window:{addEventListener(){},scrollTo(){}},HTMLElement:Element,navigator:{language,locks:{request:(_name,commit)=>Promise.resolve(commit())}},
     localStorage:{getItem:k=>stored.get(k)||null,setItem:(k,v)=>stored.set(k,v)},sessionStorage:{getItem:()=>null,setItem(){}},
     Blob,URL:{createObjectURL(blob){const url=`blob:test-${blobs.size}`;blobs.set(url,blob);return url;},revokeObjectURL:url=>blobs.delete(url)},
     FileReader:class {readAsText(file){this.result=file.content;fileRead=this.onload();}},Intl,TextDecoder,TextEncoder,Uint8Array,atob,btoa,structuredClone,
@@ -137,6 +137,7 @@ function boot(file, language = 'en') {
   return {
     ...app, get state(){return app.state;}, node, filters, modes, stored, downloads, document,
     async restore(data){app.importBackup({content:JSON.stringify({app:'check-in-desk',data})});node('#appConfirmOk').click();await fileRead;},
+    failWrites(){context.localStorage.setItem=()=>{throw new Error('QuotaExceededError');};},
     async reset(){const pending=app.resetAll();node('#appConfirmOk').click();await pending;},
     openExport(){node('#exportReceptionButton').click();},
     submitExport(){node('#receptionExportForm').dispatch('submit');},
@@ -353,7 +354,8 @@ for (const file of targets) for (const language of ['ja','en']) {
       assert.equal(app.node('#helpButton').getAttribute('aria-label'),help);assert.equal(app.node('#helpButton').title,help);assert.equal(app.node('#helpTitle').textContent,help);
       assert.equal(app.document.querySelectorAll('[data-i18n]').some(el => el.dataset.i18n === 'helpDialogs'), false, 'Help excludes layout audit commentary');
       app.node('#helpButton').click();assert.equal(app.node('#helpDialog').open,true);app.node('#closeHelpButton').click();assert.equal(app.node('#helpDialog').open,false);
-      assert.equal(app.node('#versionBadge').textContent,'v'+JSON.parse(fs.readFileSync(path.join(root,'app.config.json'),'utf8')).version);
+      assert.equal(app.node('#versionBadge'),null,'no version in header');
+      assert.equal(app.node('#buildVersion').textContent,'v'+JSON.parse(fs.readFileSync(path.join(root,'app.config.json'),'utf8')).version);
       button.click();
     }
   });
@@ -377,3 +379,141 @@ for (const file of targets) test(`${file}: phone footer hides without removing r
   assert.match(mobile, /\.app-mobile-bottom-bar\s*\{[^}]*display:\s*grid/);
   assert.match(mobile, /body\.has-mobile-bottom-bar\s*\{[^}]*padding-bottom:/);
 });
+
+for (const file of targets) for (const lang of ['ja','en']) {
+  test(`${file} / ${lang}: reports full attendance separately from an empty search`, () => {
+    const app=boot(file,lang); app.start();
+    for (const id of ['FAKE-001','FAKE-002','FAKE-003']) {app.search(id);app.key();}
+    const done=lang==='ja'?'全員の受付が済みました':'Everyone is checked in';
+    assert.equal(app.node('#listEmptyTitle').textContent,done);
+    app.search('No match'); assert.notEqual(app.node('#listEmptyTitle').textContent,done);
+  });
+}
+
+for (const file of targets) {
+  const key='check-in-desk:state-v1';
+  test(`${file}: corrupt nested backups and future versions leave the current roster intact`,async()=>{
+    const app=boot(file), baseline=app.stored.get(key);
+    const sample=JSON.parse(fs.readFileSync(path.join(root,'test-data/check-in-desk-backup-test.json'),'utf8')).data;
+    for(const corrupt of [
+      x=>delete x.members[1].name, x=>{x.sessions[0].targetMembers[0].group={};},
+      x=>{x.sessions[0].events[0].id=x.sessions[0].events[1].id;},
+      x=>{x.sessions[0].events[0].type='reversal';x.sessions[0].events[0].targetEventId='missing';},
+      x=>{x.schemaVersion=2;}
+    ]){
+      const bad=structuredClone(sample);corrupt(bad);await app.restore(bad);
+      assert.equal(app.stored.get(key),baseline);assert.equal(app.node('#appConfirmDialog').open,false);
+      assert.equal(app.node('#appToast').dataset.tone,'warning');
+    }
+    const old=structuredClone(sample);old.members=[];delete old.schemaVersion;
+    await app.restore(old);
+    assert.deepEqual(JSON.parse(app.stored.get(key)).sessions,old.sessions,'history survives deleted roster members and legacy v1');
+  });
+  test(`${file}: a stale write cannot replace an update even before the storage event arrives`,()=>{
+    const app=boot(file), updated=JSON.parse(app.stored.get(key));
+    updated.members.push({id:'another-tab',name:'Other change'});const raw=JSON.stringify(updated);
+    app.stored.set(key,raw);app.start();
+    assert.equal(app.stored.get(key),raw);assert.equal(app.node('#appToast').dataset.tone,'warning');
+  });
+  test(`${file}: failed writes retain exportable edits and cannot claim a successful restore/reset`,async()=>{
+    const app=boot(file), raw=app.stored.get(key);app.failWrites();app.start();
+    assert.equal(app.stored.get(key),raw);assert.equal(app.node('#appToast').dataset.tone,'warning');
+    const memory=JSON.stringify(app.state);
+    app.node('#exportBackupButton').click();
+    assert.deepEqual(JSON.parse(await app.downloads.at(-1).blob.text()).data,JSON.parse(memory));
+    await app.restore({members:[],sessions:[],sampleDismissed:true});await app.reset();
+    assert.equal(JSON.stringify(app.state),memory);assert.equal(app.stored.get(key),raw);
+    assert.equal(app.node('#appToast').dataset.tone,'warning');
+  });
+}
+
+for (const file of targets) for (const language of ['ja', 'en']) {
+  const label = file + ' / ' + language;
+  test(label + ': Here now distinguishes re-entry from having attended; Undo, correction and restore recalculate the count', async () => {
+    const app = boot(file, language), session = app.start('entryexit');
+    const here = app.filters.find(b => b.dataset.receptionFilter === 'inside');
+    const count = () => Number(app.node('#insideCountPill').textContent);
+    const move = id => { app.filter('all'); app.search(id); app.key(); };
+    assert.ok(here && !here.hidden);
+    assert.equal(count(), 0);
+    move('FAKE-001'); move('FAKE-002'); move('FAKE-001');
+    app.filter('inside'); selected(app, 'inside');
+    assert.equal(count(), 1); assert.deepEqual(visible(app), ['synthetic-b']);
+    app.filter('present'); assert.deepEqual(visible(app), ['synthetic-a', 'synthetic-b']);
+    move('FAKE-001'); app.filter('inside'); assert.equal(count(), 2);
+    app.group('Test A'); app.search('ＡＬＰＨＡ'); assert.deepEqual(visible(app), ['synthetic-a']);
+    app.openExport(); app.submitExport(); assert.deepEqual(dataRows(await csvDownload(app)).map(r => r[5]), ['FAKE-001']);
+    app.key(); assert.deepEqual(visible(app), []); assert.equal(count(), 1); assert.equal(app.node('#exportReceptionButton').disabled, true);
+    app.node('#appToastAction').click(); assert.equal(count(), 2);
+    app.group(''); app.search(''); assert.deepEqual(visible(app), ['synthetic-a', 'synthetic-b']);
+    // Old v1 backups store only events, not occupancy. A correction can undo another correction.
+    const last = session.events.at(-1);
+    session.events.push({id:'correction-1',personId:last.personId,type:'reversal',at:last.at,targetEventId:last.id});
+    app.renderReception(); assert.equal(count(), 1);
+    session.events.push({id:'correction-2',personId:last.personId,type:'reversal',at:last.at,targetEventId:'correction-1'});
+    const backup = JSON.parse(JSON.stringify(app.state));
+    await app.restore(backup); app.filter('inside'); assert.equal(count(), 2);
+    assert.deepEqual(visible(app), ['synthetic-a', 'synthetic-b']);
+  });
+  test(label + ': Here now is hidden in check-in mode, including after an entry / exit session ends', async () => {
+    const app = boot(file, language), here = app.filters.find(b => b.dataset.receptionFilter === 'inside');
+    assert.ok(here?.hidden);
+    app.start('entryexit'); assert.equal(here.hidden, false);
+    app.filter('inside'); await app.end(); assert.equal(here.hidden, true);
+    app.start('checkin'); assert.equal(here.hidden, true); selected(app,'pending');
+  });
+}
+
+// Exercise the same preview and confirm controls used by a real file selection.
+function rosterUpload(app,content,mode='update') {
+  app.node('#rosterCsvInput').dispatch('change',{target:{files:[{content}]}});
+  assert.equal(app.node('#csvPreviewDialog').open,true);
+  app.node('#csvImportMode').value=mode; app.node('#csvImportMode').dispatch('change');
+}
+for (const file of targets) {
+  test(`${file}: ID update preserves session snapshots and empty fields; Undo restores the roster only`,async()=>{
+    const app=boot(file); app.start(); await app.end(); app.start('entryexit');
+    const history=JSON.stringify(app.state.sessions), roster=JSON.stringify(app.state.members);
+    rosterUpload(app,'\ufeff名前,ID,グループ,メモ\r\nRenamed,FAKE-001,,Changed\r\nSynthetic Beta,FAKE-002,,\r\nNew member,001,Group,\r\nNewer member,1,Group,\r\nMissing ID,,Group,');
+    assert.match(app.node('#csvDiffCounts').textContent,/2.*1.*1.*1/);
+    assert.match(app.node('#csvPreviewList').innerHTML,/Synthetic Alpha/);
+    app.node('#confirmCsvImportButton').click(); app.node('#confirmCsvImportButton').click();
+    const [m]=app.state.members; assert.equal(m.name,'Renamed');assert.equal(m.group,'Test A');assert.equal(m.note,'Changed');
+    assert.equal(app.state.members.length,5); assert.equal(app.state.members[3].externalId,'001');assert.equal(app.state.members[4].externalId,'1');
+    assert.equal(JSON.stringify(app.state.sessions),history);
+    assert.equal(JSON.parse(app.stored.get('check-in-desk:state-v1')).members[0].name,'Renamed');
+    app.node('#appToastAction').click();assert.equal(JSON.stringify(app.state.members),roster);assert.equal(JSON.stringify(app.state.sessions),history);
+  });
+  test(`${file}: ambiguous IDs and names, invalid sibling rows, repeated headers never update anyone`,()=>{
+    const app=boot(file), original=JSON.stringify(app.state.members);
+    for(const csv of [
+      'name,id\nFirst,FAKE-001\n'+ 'x'.repeat(122)+',FAKE-001',
+      'name,id\nSynthetic Alpha,UNUSED\nSynthetic Beta,\nSynthetic Gamma,FAKE-001',
+      'name,id\nOne,abc\nTwo,ABC\nThree, FAKE-001 ',
+      'name,id\nTwins,New-ID\nTwins,Other-ID',
+      '名前,ID,備考,note\nChanged,FAKE-001,a,b',
+      '名前,メモ\nSynthetic Alpha,new'
+    ]){
+      rosterUpload(app,csv);assert.equal(app.node('#confirmCsvImportButton').disabled,true,csv);
+      app.node('#cancelCsvPreviewDialog').click();
+    }
+    assert.equal(JSON.stringify(app.state.members),original);
+  });
+  test(`${file}: partial column update, skipped new ID without a name, cancellation and existing append-only path`,()=>{
+    const app=boot(file);
+    rosterUpload(app,'id,note\nFAKE-001,Note only\nNEW,Missing name'); assert.match(app.node('#csvDiffCounts').textContent,/0.*1.*0.*1/);
+    app.node('#closeCsvPreviewDialog').click(); assert.equal(app.state.members[0].note,'');
+    rosterUpload(app,'id,note\nFAKE-001,Note only');app.node('#confirmCsvImportButton').click();assert.equal(app.state.members[0].note,'Note only');assert.equal(app.state.members[0].name,'Synthetic Alpha');
+    rosterUpload(app,'name,id\nSynthetic Alpha,FAKE-001\nNewcomer,N','add');
+    app.node('#confirmCsvImportButton').click();assert.equal(app.state.members.length,4);assert.equal(app.state.members.at(-1).name,'Newcomer');
+  });
+  test(`${file}: stale preview and write failure never overwrite durable roster or report success`,()=>{
+    for(const failure of ['stale','quota']){
+      const app=boot(file), key='check-in-desk:state-v1';rosterUpload(app,'name,id\nChanged,FAKE-001');
+      if(failure==='stale'){const other=JSON.parse(app.stored.get(key));other.members[0].name='Other tab';app.stored.set(key,JSON.stringify(other));}
+      else app.failWrites();
+      const raw=app.stored.get(key);app.node('#confirmCsvImportButton').click();
+      assert.equal(app.stored.get(key),raw);assert.notEqual(app.node('#appToastAction').textContent,'Undo');
+    }
+  });
+}

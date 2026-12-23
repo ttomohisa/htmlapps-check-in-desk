@@ -1,14 +1,19 @@
 # Changelog
 
-## 1.0.3 - 2026-10-27
+## [1.1.0] - 2026-12-23
 
-- Keep the header version badge visible at narrow widths by truncating only the app title.
-- Remove redundant language-switching instructions from Japanese and English Help. Preserve the adjacent state-retention, accessibility, and dialog guidance where present.
+- In Entry / Exit mode, select the inside count to see who is still in the room.
+- Preview roster CSV changes and update existing entries by ID without rewriting attendance snapshots.
+- Keep JSON backup and restore together in Data, show the summary copy beside the counts, and separate sample and erase actions from the backup controls.
+- Open directly on reception setup. Clear the sample to add the first person or import a roster CSV. A prepared roster can start a session without switching tabs.
+- Separate the “everyone is checked in” state from a search or group with no matches.
+- Align the Japanese and English header, Help and desktop footer with the other Browser Kitty apps. The desktop local-processing badge appears on reception setup only; phones keep the working controls rather than the informational footer.
+- Move version, license and actual UTC build time to expandable app information. Refresh the desktop/phone screenshots and both walkthroughs.
+- Validate complete v1 backups before replacement. Preserve existing data on a failed restore or reset, and show a warning across screens if a stale tab or failed write leaves ordinary edits unsaved.
+- Recover a pending check-in across an immediate reload without replacing a newer roster from another tab.
+- Publish a version-bump merge as a tagged GitHub Release from its verified Windows build, separately from the Pages deployment.
 
-
-All notable changes to this project will be documented in this file.
-
-## [Unreleased]
+### Previously prepared on main
 
 - Hide the informational footer in the existing phone layout while preserving functional actions and the wider-screen footer.
 
@@ -19,6 +24,11 @@ All notable changes to this project will be documented in this file.
 - Reset reception search and filters when starting or reopening a session, and keep visible filter selection and accessible pressed state synchronized.
 - Ignore IME composition-confirmation and auto-repeated Enter so text entry cannot accidentally record attendance or toggle Entry / Exit.
 - Add bilingual regression tests for session transitions, filter state, keyboard guards, normal check-in, Entry / Exit, focus, and immediate Undo across source and standalone downloads.
+
+## [1.0.3] - 2026-10-27
+
+- Keep the header version badge visible at narrow widths by truncating only the app title.
+- Remove redundant language-switching instructions from Japanese and English Help. Preserve the adjacent state-retention, accessibility, and dialog guidance where present.
 
 ## [1.0.2] - 2026-10-11
 
