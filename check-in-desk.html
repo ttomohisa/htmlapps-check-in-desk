@@ -488,6 +488,9 @@
     .field-label { color: var(--muted); font-size: 11px; font-weight: 750; }
     .field-help { margin: 0; color: var(--muted); font-size: 11px; }
     .segmented { display: inline-flex; max-width: 100%; padding: 3px; gap: 3px; border: 1px solid var(--line); border-radius: 11px; background: var(--surface-muted); overflow-x: auto; }
+    @media (max-width:480px) {
+      .reception-filters:has([data-reception-filter="inside"]:not([hidden])) { display:grid; width:100%; grid-template-columns:repeat(2,minmax(0,1fr)); }
+    }
     .segment { min-height: 34px; padding: 5px 10px; border: 0; border-radius: 8px; background: transparent; color: var(--muted); font: inherit; font-size: 12px; font-weight: 760; cursor: pointer; white-space: nowrap; }
     .segment.is-active { background: var(--surface); color: var(--accent); box-shadow: var(--shadow-sm); }
     .count-pill { display: inline-flex; align-items: center; justify-content: center; min-width: 24px; height: 22px; padding: 0 7px; border-radius: 999px; background: var(--surface-muted); color: var(--muted); font-size: 11px; font-weight: 760; }
@@ -542,6 +545,10 @@
     body.reception-focus .reception-focus-start { display: none !important; }
     body.reception-focus .app-toast { bottom: calc(12px + env(safe-area-inset-bottom)); }
     .person-history-status { display: flex; align-items: center; gap: 8px; margin-bottom: 12px; }
+    .csv-mode-field { margin-bottom: 12px; }
+    .csv-diff-counts { margin: 0 0 6px; font-weight: 650; font-variant-numeric: tabular-nums; line-height: 1.65; }
+    .csv-page-controls { display:flex; gap:8px; align-items:center; justify-content:flex-end; margin-top:6px; }
+    .csv-page-controls span { font-size:12px; color:var(--muted); }
     .csv-preview-summary { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 8px; margin-bottom: 14px; }
     .csv-preview-stat { padding: 10px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface-muted); }
     .csv-preview-stat strong { display: block; font-size: 18px; }
@@ -583,7 +590,6 @@
     .matrix th:first-child { z-index: 3; background: var(--surface-muted); }
     .matrix .present { color: var(--accent); font-weight: 850; }
     .matrix .absent { color: #a75245; font-weight: 700; }
-    .data-actions { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 10px; }
     .data-card { padding: 15px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); }
     .data-card h3 { margin: 0; font-size: 14px; }
     .data-card p { margin: 5px 0 12px; color: var(--muted); font-size: 11px; }
@@ -608,7 +614,6 @@
       .session-card-head { align-items:stretch; }
       .session-card-actions { flex-wrap:wrap; justify-content:flex-end; }
       .metric-grid { grid-template-columns: repeat(2,minmax(0,1fr)); }
-      .data-actions { grid-template-columns: 1fr; }
     }
     @media (max-width: 600px) {
       footer { display: none; }
@@ -716,9 +721,35 @@
     .session-card-head > :first-child, .session-banner-main > :first-child { min-width:0; overflow-wrap:anywhere; }
     .activity-log-copy,.member-meta,.roster-table td,.recent-copy { overflow-wrap:anywhere; }
     .session-card-head h3 { font-size:15px; }
-    .data-actions { column-gap:28px; }
     .data-card { display:flex; flex-direction:column; align-items:flex-start; padding:13px 0; border:0; border-top:1px solid var(--line); border-radius:0; }
     .data-card .button { margin-top:auto; }
+    #dataPage .panel-body { padding:0 clamp(16px,3vw,32px); }
+    #dataPage h3 { margin:0; color:var(--text); font-size:15px; font-weight:700; line-height:1.45; }
+    .data-summary-heading,.data-settings-row { display:flex; align-items:center; justify-content:space-between; gap:8px 24px; }
+    .data-summary-heading { margin:12px 0 6px; }
+    #dataPage .metric-grid { margin:0 0 22px; }
+    .data-text-button { display:inline-flex; align-items:center; justify-content:center; gap:6px; min-height:44px; padding:4px 2px; border:0; color:var(--accent); background:transparent; font:inherit; font-size:13px; font-weight:600; line-height:1.4; text-decoration:underline; text-underline-offset:3px; cursor:pointer; }
+    .data-text-button:hover:not(:disabled) { text-decoration-thickness:2px; }
+    .data-text-button:focus-visible { outline:3px solid var(--focus); outline-offset:2px; border-radius:2px; }
+    .data-text-button:disabled { color:var(--muted); text-decoration:none; cursor:default; }
+    #dataPage button svg { width:16px; height:16px; flex:none; fill:none; stroke:currentColor; stroke-width:1.7; stroke-linecap:round; stroke-linejoin:round; }
+    .data-transfer { display:grid; gap:12px; padding:21px 0 22px; border-block:1px solid var(--line); }
+    .data-transfer p,.data-settings-row p { margin:3px 0 0; font-size:13px; color:var(--muted); }
+    .data-transfer-actions { display:flex; align-items:center; flex-wrap:wrap; gap:8px 12px; }
+    .data-transfer-actions .button { min-height:44px; font-size:13px; white-space:normal; }
+    .data-transfer p.data-restore-note { margin:0; font-size:12px; }
+    .data-settings-row { padding:15px 0; }
+    .data-settings-row .data-text-button { flex:none; }
+    .data-reset-row { border-top:1px solid var(--line); }
+    .data-text-button.danger { color:var(--danger); }
+    @media(max-width:600px) {
+      .data-transfer { padding:16px 0; }
+      .data-summary-heading { margin-top:7px; gap:8px; flex-wrap:wrap; }
+      .data-summary-heading h3,.data-summary-heading .data-text-button { flex:none; }
+      .data-settings-row { align-items:flex-start; flex-direction:column; gap:2px; }
+      .data-transfer-actions { align-items:stretch; }
+      .data-transfer-actions .button { flex:0 1 auto; }
+    }
     .panel-head { flex-wrap:wrap; }
     .reception-search-tools .search-wrap { display:block; }
     .search-hint:empty { min-height:0; }
@@ -827,9 +858,10 @@
                 <div class="metric"><strong id="metricRate">0%</strong><span data-i18n="attendanceRate">受付率</span></div>
               </div>
               <div class="toolbar-line" style="margin-top:14px">
-                <div class="segmented" role="group" aria-label="受付状況" data-i18n-aria-label="statusFilter">
+                <div class="segmented reception-filters" role="group" aria-label="受付状況" data-i18n-aria-label="statusFilter">
                   <button class="segment is-active" type="button" data-reception-filter="pending" aria-pressed="true"><span data-i18n="notCheckedIn">未受付</span> <span class="count-pill" id="pendingCountPill">0</span></button>
                   <button class="segment" type="button" data-reception-filter="present" aria-pressed="false"><span data-i18n="checkedIn">受付済み</span> <span class="count-pill" id="presentCountPill">0</span></button>
+                  <button class="segment" type="button" data-reception-filter="inside" aria-pressed="false" hidden><span data-i18n="hereNow">今いる人</span> <span class="count-pill" id="insideCountPill">0</span></button>
                   <button class="segment" type="button" data-reception-filter="all" aria-pressed="false"><span data-i18n="all">すべて</span></button>
                 </div>
                 <button class="button small soft" id="addWalkInButton" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="9" cy="8" r="3"/><path d="M4 20c0-3 2-5 5-5s5 2 5 5M18 8v6M15 11h6"/></svg><span data-i18n="addWalkIn">当日参加者を追加</span></button>
@@ -910,18 +942,34 @@
       <section class="panel">
         <div class="panel-head"><div><h2 class="panel-title" id="dataTitle" data-i18n="dataTitle">データ管理</h2><p class="panel-subtitle" data-i18n="dataBody">名簿と受付履歴はこのブラウザーに保存されます。必要に応じてバックアップしてください。</p></div></div>
         <div class="panel-body">
-          <div class="metric-grid" style="margin-bottom:16px">
+          <div class="data-summary-heading">
+            <h3 data-i18n="privacyTitle">データの概要</h3>
+            <button class="data-text-button" id="copySummaryButton" type="button"><svg aria-hidden="true" viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="13" rx="2"/><path d="M15 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h3"/></svg><span data-i18n="copySummary">概要をコピー</span></button>
+          </div>
+          <div class="metric-grid">
             <div class="metric"><strong id="dataMemberCount">0</strong><span data-i18n="registeredPeople">登録メンバー</span></div>
             <div class="metric"><strong id="dataSessionCount">0</strong><span data-i18n="sessions">受付回数</span></div>
             <div class="metric"><strong id="dataEventCount">0</strong><span data-i18n="records">受付記録</span></div>
             <div class="metric"><strong id="dataStorageSize">0 KB</strong><span data-i18n="localDataSize">端末内データ</span></div>
           </div>
-          <div class="data-actions">
-            <div class="data-card"><h3 data-i18n="backupTitle">バックアップ</h3><p data-i18n="backupBody">名簿と受付履歴を1つのJSONファイルとして保存します。</p><button class="button" id="exportBackupButton" type="button" data-i18n="saveBackup">JSONバックアップを保存</button></div>
-            <div class="data-card"><h3 data-i18n="restoreTitle">復元</h3><p data-i18n="restoreBody">このアプリで保存したJSONバックアップからデータを復元します。</p><button class="button" id="importBackupButton" type="button" data-i18n="restoreBackup">JSONバックアップを読込</button><input id="backupInput" hidden type="file" accept=".json,application/json"></div>
-            <div class="data-card"><h3 data-i18n="privacyTitle">保存場所</h3><p data-i18n="privacyBody">データはこのブラウザーの端末内ストレージに保存され、このアプリから外部へ送信されません。</p><button class="button" id="copySummaryButton" type="button" data-i18n="copySummary">概要をコピー</button></div>
-            <div class="data-card"><h3 data-i18n="sampleRestoreTitle">サンプルデータ</h3><p data-i18n="sampleRestoreBody">使い方を確認するための名簿と受付履歴を、現在のデータを消さずに追加できます。</p><button class="button" id="restoreSampleButton" type="button" data-i18n="restoreSample">サンプルデータを表示</button></div>
-            <div class="data-card"><h3 data-i18n="resetTitle">すべて削除</h3><p data-i18n="resetBody">名簿と受付履歴をこのブラウザーから削除します。必要なら先にバックアップしてください。</p><button class="button danger" id="resetAllButton" type="button" data-i18n="resetAll">すべてのデータを削除</button></div>
+          <div class="data-transfer">
+            <div><h3 data-i18n="backupToolsTitle">バックアップと復元</h3><p data-i18n="backupBody">名簿と受付履歴を1つのJSONファイルとして保存します。</p></div>
+            <div class="data-transfer-actions">
+              <button class="button primary" id="exportBackupButton" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-4-4 4 4 4-4M4 16v4h16v-4"/></svg><span data-i18n="saveBackup">JSONバックアップを保存</span></button>
+              <button class="button" id="importBackupButton" type="button" aria-describedby="dataRestoreNotice"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V4m-4 4 4-4 4 4M4 16v4h16v-4"/></svg><span data-i18n="restoreBackup">バックアップから復元</span></button>
+              <input id="backupInput" hidden type="file" accept=".json,application/json">
+            </div>
+            <p class="data-restore-note" id="dataRestoreNotice" data-i18n="restoreBody">復元すると、このブラウザーの名簿と受付履歴がファイルの内容に置き換わります。</p>
+          </div>
+          <div class="data-settings">
+            <div class="data-settings-row">
+              <div><h3 data-i18n="sampleRestoreTitle">サンプルデータ</h3><p data-i18n="sampleRestoreBody">現在のデータを残したまま、練習用の名簿と受付履歴を追加します。</p></div>
+              <button class="data-text-button" id="restoreSampleButton" type="button" data-i18n="restoreSample">サンプルを追加</button>
+            </div>
+            <div class="data-settings-row data-reset-row">
+              <div><h3 data-i18n="resetTitle">この端末のデータを消去</h3><p data-i18n="resetBody">削除後は元に戻せません。必要なデータは先にバックアップしてください。</p></div>
+              <button class="data-text-button danger" id="resetAllButton" type="button" data-i18n="resetAll">すべてのデータを削除</button>
+            </div>
           </div>
         </div>
       </section>
@@ -974,6 +1022,8 @@
   <dialog class="app-form-dialog" id="csvPreviewDialog" aria-labelledby="csvPreviewTitle">
     <div class="dialog-header"><h2 id="csvPreviewTitle" data-i18n="csvPreviewTitle">CSVの読み込み確認</h2><button class="dialog-close" id="closeCsvPreviewDialog" type="button" data-i18n-aria-label="close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="m6 6 12 12"/><path d="M18 6 6 18"/></svg></button></div>
     <div class="dialog-body">
+      <label class="field csv-mode-field"><span class="field-label" data-i18n="csvMethod">読み込み方法</span><select class="field-select" id="csvImportMode"><option id="csvAddOption" value="add" data-i18n="csvModeAdd">追加のみ</option><option value="update" data-i18n="csvModeUpdate">IDで照合して更新・追加</option></select></label>
+      <div id="csvAddOptions">
       <div class="csv-preview-summary">
         <div class="csv-preview-stat"><strong id="csvPlannedCount">0</strong><span data-i18n="csvPlanned">追加予定</span></div>
         <div class="csv-preview-stat"><strong id="csvDuplicateCount">0</strong><span data-i18n="csvDuplicates">重複候補</span></div>
@@ -982,7 +1032,10 @@
       <label class="checkbox-line"><input type="checkbox" id="csvIncludeDuplicates"><span data-i18n="csvIncludeDuplicates">重複候補も追加する</span></label>
       <p class="field-help" data-i18n="csvDuplicateHelp">同じID、または同じ名前を重複候補として扱います。</p>
       <p class="field-help" data-i18n="csvSkippedHelp">名前が空の行や入力上限を超える行は読み飛ばします。余分な列は無視します。</p>
+      </div>
+      <div id="csvDiffIntro" hidden><p id="csvDiffCounts" class="csv-diff-counts" aria-live="polite"></p><p class="field-help" data-i18n="csvDiffHint">IDで名簿を照合します。空欄は元の値を残し、開始済みの受付には反映しません。</p></div>
       <div class="csv-preview-list" id="csvPreviewList" style="margin-top:12px"></div>
+      <div id="csvPageControls" class="csv-page-controls" hidden><button class="button small" type="button" id="csvPrev" data-i18n="csvPrev">前へ</button><span id="csvPageRange" aria-live="polite"></span><button class="button small" type="button" id="csvNext" data-i18n="csvNext">次へ</button></div>
       <div class="dialog-actions"><button class="button" id="cancelCsvPreviewDialog" type="button" data-i18n="cancel">キャンセル</button><button class="button primary" id="confirmCsvImportButton" type="button" data-i18n="csvImportConfirm">この内容で追加</button></div>
     </div>
   </dialog>
@@ -1051,7 +1104,7 @@
 
       <h3 data-i18n="helpBasicsTitle">基本の使い方</h3>
       <ol>
-        <li data-i18n="helpStep1">名簿にメンバーを登録します。CSVからまとめて追加することもできます。</li>
+        <li data-i18n="helpStep1">名簿にメンバーを登録します。CSVならまとめて追加したり、IDを照合して名簿を更新したりできます。</li>
         <li data-i18n="helpStep2">受付タブで「新しい受付を開始」を選び、対象と受付方法を決めます。</li>
         <li data-i18n="helpStep3">名前を検索して受付します。終了後も履歴は残り、次回は同じ名簿をそのまま使えます。</li>
         <li data-i18n="helpReceptionReset">受付の開始・再開時は検索とグループ絞り込みを解除し、未受付の一覧に戻ります。</li>
@@ -1062,6 +1115,7 @@
       <ul>
         <li data-i18n="helpCheckin">受付: 1人につき1回の参加時刻を記録します。</li>
         <li data-i18n="helpEntryExit">入退室: 同じ人の入室・退室・再入室を時系列で記録します。</li>
+        <li data-i18n="helpHereNow">入退室の「今いる人」を押すと、最後の記録が入室の人だけを表示します。人数はこの受付全体の合計です。記録漏れがあると実際の人数と異なるため、災害時の点呼や安否確認には使わないでください。</li>
         <li data-i18n="helpWalkIn">名簿にいない人は当日参加者として追加でき、必要なら名簿にも登録できます。</li>
         <li data-i18n="helpCsv">名簿のCSV読込の横にある情報アイコンから、列の説明とテンプレートを確認できます。</li>
         <li data-i18n="helpRosterSnapshot">受付を開始した後に名簿を編集・削除しても、その受付と過去の履歴には開始時点の名前が残ります。</li>
@@ -1097,8 +1151,8 @@
     (() => {
       'use strict';
 
-      const APP_CONFIG = {"$schema":"./schemas/app-config.schema.json","name":"Check-in Desk","nameJa":"受付・出欠チェック","slug":"check-in-desk","version":"1.0.4","description":"A fully local reusable-roster check-in and attendance tracker that runs as a single HTML file.","descriptionJa":"繰り返し使える名簿で受付・出欠・入退室を記録する、完全ローカル処理の単一HTMLツールです。","defaultLanguage":"auto","repository":{"owner":"ttomohisa","name":"htmlapps-check-in-desk"},"build":{"output":"dist/index.html","blockRuntimeNetwork":true,"selfExtract":{"enabled":true,"output":"dist/index.self-extract.html"},"sizeBudget":{"readableWarningMb":5,"selfExtractWarningMb":2}}};
-      const BUILD_MANIFEST = {"schemaVersion":2,"builder":"single-html-app-template/1.2","generatedAtUtc":"2026-12-22T17:09:24.4117087Z","app":{"name":"Check-in Desk","slug":"check-in-desk","version":"1.0.4"},"dependencies":[]};
+      const APP_CONFIG = {"$schema":"./schemas/app-config.schema.json","name":"Check-in Desk","nameJa":"受付・出欠チェック","slug":"check-in-desk","version":"1.1.0","description":"A fully local reusable-roster check-in and attendance tracker that runs as a single HTML file.","descriptionJa":"繰り返し使える名簿で受付・出欠・入退室を記録する、完全ローカル処理の単一HTMLツールです。","defaultLanguage":"auto","repository":{"owner":"ttomohisa","name":"htmlapps-check-in-desk"},"build":{"output":"dist/index.html","blockRuntimeNetwork":true,"selfExtract":{"enabled":true,"output":"dist/index.self-extract.html"},"sizeBudget":{"readableWarningMb":5,"selfExtractWarningMb":2}}};
+      const BUILD_MANIFEST = {"schemaVersion":2,"builder":"single-html-app-template/1.2","generatedAtUtc":"2026-12-23T06:47:07.3685452Z","app":{"name":"Check-in Desk","slug":"check-in-desk","version":"1.1.0"},"dependencies":[]};
       // Asset payloads are Base64 exactly once. The JSON bundle itself is embedded directly.
       const assetBundle = {"schemaVersion":2,"dependencies":{}};
       const blobUrls = new Set();
@@ -1209,6 +1263,7 @@
           shortcutCsv:'名簿CSVを読み込む',
           openRoster:'名簿を確認',
           statusFilter:'受付状況',
+          hereNow:'今いる人', nobodyHere:'記録上、今いる人はいません', nobodyHereBody:'入室を記録すると、この一覧に表示されます。', helpHereNow:'入退室の「今いる人」を押すと、最後の記録が入室の人だけを表示します。人数はこの受付全体の合計です。記録漏れがあると実際の人数と異なるため、災害時の点呼や安否確認には使わないでください。',
           sections:'メニュー',
           appLicense:'ライセンス',
           appVersion:'バージョン',
@@ -1217,13 +1272,13 @@
           brandMeta:'名簿と受付履歴', helpTitle: '使い方と注意事項', close: '閉じる',
           introTitle: '受付・出欠チェック', lead: '名簿を登録して、その場ですぐ受付。履歴は端末内に残り、次回も同じ名簿を使えます。', localBadge: '完全ローカル処理',
           tabReception:'受付', tabRoster:'名簿', tabHistory:'履歴', tabData:'データ',
-          sampleBannerTitle:'サンプルの名簿・履歴を表示中', sampleBannerBody:'使い方を確認できたら、サンプルだけ削除できます。', clearSample:'サンプルを削除', clearSampleTitle:'サンプルを削除しますか？', clearSampleMessage:'最初から入っているサンプル名簿とサンプル受付履歴だけを削除します。あなたが追加したデータは残ります。', sampleCleared:'サンプルデータをクリアしました', sampleRestoreTitle:'サンプルの追加', sampleRestoreBody:'使い方を確認するための名簿と受付履歴を、現在のデータを消さずに追加できます。', restoreSample:'サンプルデータを表示', sampleRestored:'サンプルデータを追加しました', sampleAlreadyVisible:'サンプルデータはすでに表示されています。',
+          sampleBannerTitle:'サンプルの名簿・履歴を表示中', sampleBannerBody:'使い方を確認できたら、サンプルだけ削除できます。', clearSample:'サンプルを削除', clearSampleTitle:'サンプルを削除しますか？', clearSampleMessage:'最初から入っているサンプル名簿とサンプル受付履歴だけを削除します。あなたが追加したデータは残ります。', sampleCleared:'サンプルデータをクリアしました', sampleRestoreTitle:'サンプルデータ', sampleRestoreBody:'現在のデータを残したまま、練習用の名簿と受付履歴を追加します。', restoreSample:'サンプルを追加', sampleRestored:'サンプルデータを追加しました', samplePresent:'追加済み', sampleAlreadyVisible:'サンプルデータはすでに表示されています。',
           noActiveSession:'受付の準備', noActiveSessionBody:'名簿は{count}人です。全員またはグループを選んで受付を始めます。', noRosterForReception:'最初の参加者を登録', noRosterForReceptionBody:'名前を1人ずつ追加するか、名簿のCSVを読み込んでください。', startReception:'新しい受付を開始', goToReception:'受付へ', viewHistory:'履歴を見る', activeReception:'受付中', endReception:'受付を終了', receptionFocus:'受付専用表示', exitReceptionFocus:'戻る', exitReceptionFocusTitle:'管理画面へ戻る',
           targetPeople:'対象', checkedIn:'受付済み', notCheckedIn:'未受付', attendanceRate:'受付率', all:'すべて', addWalkIn:'当日参加者を追加', search:'検索', searchReception:'名前・ID・グループで検索', groupFilter:'グループで絞り込み', noGroup:'グループなし', enterToCheckIn:'Enterで「{name}」を受付', enterToToggle:'Enterで「{name}」を{action}', alreadyCheckedIn:'この人は受付済みです。', noMatchingPeople:'該当する人はいません', noMatchingPeopleBody:'検索条件や表示切替を変更してください。',
           recentActivity:'直近の記録', recentActivityBody:'名前を押すと、この人の今日の履歴を確認できます。', noRecentActivity:'まだ記録はありません。', personHistory:'この人の履歴', currentStatus:'現在の状態', recentSessions:'受付の履歴', recentSessionsBody:'終了した受付も端末内に残り、いつでも履歴を確認できます。', noSessions:'まだ受付履歴がありません', noSessionsBody:'最初の受付を始めると、ここに履歴が表示されます。',
           rosterTitle:'名簿', rosterBody:'一度登録した名簿は次回以降の受付でも使えます。', addMember:'メンバーを追加', importCsv:'CSV読込', exportCsv:'CSV保存', searchRoster:'名前・ID・グループ・メモで検索', people:'人', allGroups:'すべてのグループ', name:'名前', memberId:'ID', group:'グループ', note:'メモ', actions:'操作', rosterEmpty:'名簿はまだ空です', rosterEmptyBody:'手入力またはCSVでメンバーを追加してください。', rosterNoResults:'該当するメンバーはいません', rosterNoResultsBody:'検索語やグループを変更してください。', resetRosterFilters:'絞り込みを解除',
           historyTitle:'受付履歴', historyBody:'過去の受付ごとの結果を確認できます。不要な受付履歴は1件ずつ削除できます。', attendanceCsv:'履歴CSV', deleteSessionTitle:'受付履歴を削除', deleteSessionMessage:'「{name}」の受付履歴を削除します。出席マトリクスからも消えます。', deleteSessionConfirm:'履歴を削除', sessionDeleted:'受付履歴を削除しました', sessionRestored:'受付履歴を元に戻しました', attendanceMatrix:'出席マトリクス', attendanceMatrixBody:'最近の受付を横断して、参加状況を一覧できます。',
-          dataTitle:'データ管理', dataBody:'名簿と受付履歴はこのブラウザーに保存されます。必要に応じてバックアップしてください。', registeredPeople:'登録メンバー', sessions:'受付回数', records:'受付記録', localDataSize:'端末内データ', backupTitle:'バックアップ', backupBody:'名簿と受付履歴を1つのJSONファイルとして保存します。', saveBackup:'JSONバックアップを保存', restoreTitle:'復元', restoreBody:'保存したJSONで、このブラウザーの名簿と受付履歴を置き換えます。', restoreBackup:'JSONバックアップを読込', privacyTitle:'データの概要', privacyBody:'登録人数、受付回数、記録件数をコピーします。', copySummary:'概要をコピー', resetTitle:'すべて削除', resetBody:'名簿と受付履歴をこのブラウザーから削除します。必要なら先にバックアップしてください。', resetAll:'すべてのデータを削除',
+          dataTitle:'データ管理', dataBody:'名簿と受付履歴はこのブラウザーに保存されています。', registeredPeople:'登録メンバー', sessions:'受付回数', records:'受付記録', localDataSize:'端末内データ', backupToolsTitle:'バックアップと復元', backupBody:'名簿と受付履歴を1つのJSONファイルとして保存します。', saveBackup:'JSONバックアップを保存', restoreTitle:'復元', restoreBody:'復元すると、このブラウザーの名簿と受付履歴がファイルの内容に置き換わります。', restoreBackup:'バックアップから復元', privacyTitle:'データの概要', privacyBody:'登録人数、受付回数、記録件数をコピーします。', copySummary:'概要をコピー', resetTitle:'この端末のデータを消去', resetBody:'削除後は元に戻せません。必要なデータは先にバックアップしてください。', resetAll:'すべてのデータを削除',
           memberDialogAdd:'メンバーを追加', memberDialogEdit:'メンバーを編集', activeRosterSnapshotNote:'受付開始後の対象者は開始時点の名簿を保持します。名簿を編集・削除しても進行中または過去の受付記録は変わりません。', editSessionName:'受付名を編集', editSessionNameHelp:'受付名だけを変更します。対象者・受付方法・受付記録は変わりません。', saveSessionName:'名前を保存', sessionNameSaved:'受付名を変更しました', nameRequired:'名前 *', saveMember:'保存', cancel:'キャンセル', confirmTitle:'確認', confirmAction:'実行する', delete:'削除', edit:'編集', undo:'元に戻す', add:'追加',
           receptionName:'受付名', targetRoster:'対象', allMembers:'全メンバー', mode:'受付方法', modeCheckin:'受付', modeEntryExit:'入退室', modeCheckinHelp:'最初の受付時刻を記録します。', modeEntryExitHelp:'入室・退室・再入室を時系列で記録します。', targetPreview:'対象: {count}人', noTargetMembers:'対象となるメンバーがいません。先に名簿を登録してください。',
           addToRosterToo:'次回以降も使えるよう名簿にも追加する', walkIn:'当日参加', checkedAt:'{time} 受付', enter:'入室', exit:'退室', inside:'入室中', outside:'退室中', checkIn:'受付する', cancelCheckin:'取消',
@@ -1233,11 +1288,12 @@
           endSessionTitle:'受付を終了', endSessionMessage:'「{name}」の受付を終了します。履歴は保存されます。', sessionEnded:'受付を終了しました', sessionStarted:'受付を開始しました', sessionReopened:'受付を再開しました',
           cancelCheckinTitle:'受付を取り消す', cancelCheckinMessage:'「{name}」の受付を取り消します。取り消した記録も履歴に残ります。', checkinCancelled:'受付を取り消しました', recorded:'記録しました',
           walkInAdded:'当日参加者を追加しました', rosterAlsoAdded:'名簿にも追加しました', duplicateName:'同じ名前のメンバーが既にいます。',
-          csvFormat:'CSV形式', csvFormatTitle:'名簿CSVの形式', csvFormatIntro:'1行目に見出しを入れ、2行目以降に1人ずつ記入します。名前だけ必須です。', csvColumnsTitle:'列', csvColName:'名前 — 必須', csvColId:'ID — 任意', csvColGroup:'グループ — 任意', csvColNote:'メモ — 任意', csvExampleTitle:'記入例', csvFormatNote:'英語見出し（name,id,group,note）と日本語見出しの両方を読み込めます。見出しがない場合は1列目を名前として読み込みます。余分な列は無視し、1回に最大5,000人まで読み込めます。', downloadCsvTemplate:'CSVテンプレートを保存', csvImported:'{count}人を追加しました', csvNoRows:'追加できる行がありませんでした。', csvInvalid:'CSVを読み込めませんでした。1列目または name / 名前 列に名前を入れてください。', csvPartial:'{added}人を追加、{skipped}行をスキップしました。', csvPreviewTitle:'CSVの読み込み確認', csvPlanned:'追加予定', csvDuplicates:'重複候補', csvSkipped:'読み飛ばし', csvIncludeDuplicates:'重複候補も追加する', csvDuplicateHelp:'同じID、または同じ名前を重複候補として扱います。IDが同じで名前が違う場合も確認できます。', csvSkippedHelp:'名前が空の行や入力上限を超える行は読み飛ばします。余分な列は無視します。', csvDuplicateId:'ID重複', csvDuplicateName:'名前重複', csvIdConflict:'同じID・別名', csvNameConflict:'同じ名前・別ID', csvRowsLimit:'CSVは最大5,000人まで読み込めます。', csvImportConfirm:'この内容で追加', csvDuplicateTag:'重複候補', csvMoreRows:'ほか {count}人', downloaded:'ファイルを保存しました', copied:'コピーしました', copyFailed:'コピーできませんでした',
+          csvMethod:'読み込み方法',csvModeAdd:'追加のみ',csvModeUpdate:'IDで照合して更新・追加',csvApplyRoster:'名簿に反映',csvDiffHint:'IDで名簿を照合します。空欄は元の値を残し、開始済みの受付には反映しません。',csvDiffCounts:'追加 {add}・更新 {update}・変更なし {same}・見送り {skip}',csvDiffDone:'名簿に反映しました（追加 {add}・更新 {update}）',csvDiffUndo:'名簿の変更を元に戻しました',csvChangedSince:'名簿が変わりました。CSVを開き直してください。',csvDiffAdd:'追加',csvDiffUpdate:'更新',csvDiffSame:'変更なし',csvDiffSkip:'見送り',csvNoId:'IDが空です',csvNeedIdHead:'IDの見出しが必要です',csvBadHeaders:'同じ列の見出しが複数あります',csvAmbId:'IDが重複しているか、表記が紛らわしいため照合できません',csvAmbName:'同じ名前の別の行があります',csvNewName:'新しいIDには名前が必要です',csvLongField:'入力上限を超えています',csvRecord:'データ {n}',csvNext:'次へ',csvPrev:'前へ',
+          csvFormat:'CSV形式', csvFormatTitle:'名簿CSVの形式', csvFormatIntro:'1行に1人ずつ記入します。追加には名前、更新にはID列が必要です。', csvColumnsTitle:'列', csvColName:'名前 — 追加時は必須', csvColId:'ID — 照合して更新する場合は必須', csvColGroup:'グループ — 任意', csvColNote:'メモ — 任意', csvExampleTitle:'記入例', csvFormatNote:'IDで照合するときは、ID列が必須です。名前・グループ・メモの空欄や省略した列は既存値を残します。新規登録には名前も必要です。英語見出し（name,id,group,note）と日本語見出しの両方を読み込めます。見出しがない場合は1列目を名前として読み込みます。余分な列は無視し、1回に最大5,000人まで読み込めます。', downloadCsvTemplate:'CSVテンプレートを保存', csvImported:'{count}人を追加しました', csvNoRows:'追加できる行がありませんでした。', csvInvalid:'CSVを読み込めませんでした。1列目または name / 名前 列に名前を入れてください。', csvPartial:'{added}人を追加、{skipped}行をスキップしました。', csvPreviewTitle:'CSVの読み込み確認', csvPlanned:'追加予定', csvDuplicates:'重複候補', csvSkipped:'読み飛ばし', csvIncludeDuplicates:'重複候補も追加する', csvDuplicateHelp:'同じID、または同じ名前を重複候補として扱います。IDが同じで名前が違う場合も確認できます。', csvSkippedHelp:'名前が空の行や入力上限を超える行は読み飛ばします。余分な列は無視します。', csvDuplicateId:'ID重複', csvDuplicateName:'名前重複', csvIdConflict:'同じID・別名', csvNameConflict:'同じ名前・別ID', csvRowsLimit:'CSVは最大5,000人まで読み込めます。', csvImportConfirm:'この内容で追加', csvDuplicateTag:'重複候補', csvMoreRows:'ほか {count}人', downloaded:'ファイルを保存しました', copied:'コピーしました', copyFailed:'コピーできませんでした',
           backupRestored:'バックアップを復元しました', backupInvalid:'このバックアップを読み込めませんでした。', restoreConfirmTitle:'バックアップを復元', restoreConfirmMessage:'現在の名簿と受付履歴を、選択したバックアップで置き換えます。', resetConfirmTitle:'すべてのデータを削除', resetConfirmMessage:'名簿と受付履歴をこのブラウザーから削除します。この操作は元に戻せません。', resetDone:'すべてのデータを削除しました',
           noHistory:'記録なし', presentMark:'出席', sessionCsv:'この受付をCSV保存', walkInCount:'当日参加', storageConflict:'別のタブでデータが変わったため、このタブの変更は保存していません。必要な変更は「データ」のJSONバックアップに保存し、再読み込みしてください。', storageWriteFailed:'端末内ストレージへ保存できませんでした。このページを閉じる前にJSONバックアップを保存してください。', storageReadFailed:'保存済みデータを読み込めませんでした。現在のデータを上書きしないため自動保存を停止しています。JSONバックアップから復元するか、すべて削除して再開してください。', storageBlocked:'自動保存は停止中です。JSONバックアップから復元するか、すべて削除してください。', absentMark:'欠席', notTarget:'対象外', sessionDetailPeople:'対象者', sessionDetailEvents:'記録', walkInOnly:'今回のみ',
           exportReception:'表示中をCSV保存 ({count})', exportReceptionTitle:'表示中の受付をCSV保存', exportReceptionSummary:'この画面を開いた時点の表示中 {count} 人を保存します。検索・グループ・受付状態の絞り込みを反映します。', exportFilename:'ファイル名 (.csv)', saveCsv:'CSVを保存',
-          helpLanguage:'表示言語を変更しても、検索条件や保存済みデータはそのまま残ります。',  helpBasicsTitle:'基本の使い方', helpStep1:'名簿にメンバーを登録します。CSVからまとめて追加することもできます。', helpStep2:'受付タブで「新しい受付を開始」を選び、対象と受付方法を決めます。', helpStep3:'名前を検索して受付します。終了後も履歴は残り、次回は同じ名簿をそのまま使えます。', helpReceptionExport:'「表示中をCSV保存」で絞り込み後の対象者だけを保存できます。保存画面を開いた時点の内容を使い、ファイル名を変更できます。受付を終了・切替・復元すると未保存の書き出しは取り消されます。入退室の受付済みは退室した人も含みます。', helpReceptionReset:'受付の開始・再開時は検索とグループ絞り込みを解除し、未受付の一覧に戻ります。', helpReceptionEnter:'検索結果が1人ならEnterで記録できます。日本語などの変換確定中やキーを押し続けたときは記録しません。', helpModesTitle:'受付方法', helpCheckin:'受付: 1人につき1回の参加時刻を記録します。', helpEntryExit:'入退室: 同じ人の入室・退室・再入室を時系列で記録します。', helpWalkIn:'名簿にいない人は当日参加者として追加でき、必要なら名簿にも登録できます。', helpCsv:'名簿のCSV読込の横にある情報アイコンから、列の説明とテンプレートを確認できます。', helpRosterSnapshot:'受付を開始した後に名簿を編集・削除しても、その受付と過去の履歴には開始時点の名前が残ります。', helpPrivacyTitle:'データとプライバシー', helpPrivacyBody:'名簿と受付履歴はこのブラウザー内だけで処理・保存されます。このアプリからサーバーへ送信されません。', helpBackup:'ブラウザーのサイトデータを削除すると名簿や履歴も消える場合があります。継続利用する場合はJSONバックアップを保存してください。', helpNotesTitle:'注意事項', helpNoteLocal:'複数端末間の自動同期はありません。別端末へ移す場合はJSONバックアップを使います。', helpNoteIdentity:'本人確認や入退室のセキュリティゲート用途ではなく、受付・出欠記録のためのツールです。', helpNoteStorage:'重要な履歴はCSVまたはJSONとして保存してください。ブラウザーのストレージは消去されることがあります。', helpOffline:'配布版は単一HTMLで、必要な処理はページ内で完結します。', footer:'受付と出欠はブラウザー内で完結'
+          helpLanguage:'表示言語を変更しても、検索条件や保存済みデータはそのまま残ります。',  helpBasicsTitle:'基本の使い方', helpStep1:'名簿にメンバーを登録します。CSVならまとめて追加したり、IDを照合して名簿を更新したりできます。', helpStep2:'受付タブで「新しい受付を開始」を選び、対象と受付方法を決めます。', helpStep3:'名前を検索して受付します。終了後も履歴は残り、次回は同じ名簿をそのまま使えます。', helpReceptionExport:'「表示中をCSV保存」で絞り込み後の対象者だけを保存できます。保存画面を開いた時点の内容を使い、ファイル名を変更できます。受付を終了・切替・復元すると未保存の書き出しは取り消されます。入退室の受付済みは退室した人も含みます。', helpReceptionReset:'受付の開始・再開時は検索とグループ絞り込みを解除し、未受付の一覧に戻ります。', helpReceptionEnter:'検索結果が1人ならEnterで記録できます。日本語などの変換確定中やキーを押し続けたときは記録しません。', helpModesTitle:'受付方法', helpCheckin:'受付: 1人につき1回の参加時刻を記録します。', helpEntryExit:'入退室: 同じ人の入室・退室・再入室を時系列で記録します。', helpWalkIn:'名簿にいない人は当日参加者として追加でき、必要なら名簿にも登録できます。', helpCsv:'名簿のCSV読込の横にある情報アイコンから、列の説明とテンプレートを確認できます。', helpRosterSnapshot:'受付を開始した後に名簿を編集・削除しても、その受付と過去の履歴には開始時点の名前が残ります。', helpPrivacyTitle:'データとプライバシー', helpPrivacyBody:'名簿と受付履歴はこのブラウザー内だけで処理・保存されます。このアプリからサーバーへ送信されません。', helpBackup:'ブラウザーのサイトデータを削除すると名簿や履歴も消える場合があります。継続利用する場合はJSONバックアップを保存してください。', helpNotesTitle:'注意事項', helpNoteLocal:'複数端末間の自動同期はありません。別端末へ移す場合はJSONバックアップを使います。', helpNoteIdentity:'本人確認や入退室のセキュリティゲート用途ではなく、受付・出欠記録のためのツールです。', helpNoteStorage:'重要な履歴はCSVまたはJSONとして保存してください。ブラウザーのストレージは消去されることがあります。', helpOffline:'配布版は単一HTMLで、必要な処理はページ内で完結します。', footer:'受付と出欠はブラウザー内で完結'
         },
         en: {
           sampleBody:'Try a session with the {count} sample participants. For a real event, remove the samples and add your own roster.',
@@ -1246,6 +1302,7 @@
           shortcutCsv:'Import roster CSV',
           openRoster:'View roster',
           statusFilter:'Attendance status',
+          hereNow:'Here now', nobodyHere:'No one is recorded as here', nobodyHereBody:'People appear here when you record an entry.', helpHereNow:'In Entry / Exit, select Here now to list people whose last recorded movement was an entry. The count covers the whole session. It can be wrong if an entry or exit was missed; do not use it for emergency roll calls or safety checks.',
           sections:'Sections',
           appLicense:'License',
           appVersion:'Version',
@@ -1254,13 +1311,13 @@
           brandMeta:'Roster and attendance', helpTitle:'How to use & notes', close:'Close',
           introTitle:'Check-in & attendance', lead:'Keep a reusable roster, start a reception in seconds, and retain attendance history locally for next time.', localBadge:'Fully local processing',
           tabReception:'Check-in', tabRoster:'Roster', tabHistory:'History', tabData:'Data',
-          sampleBannerTitle:'Showing sample roster and history', sampleBannerBody:'When you are done exploring, you can remove only the sample data.', clearSample:'Remove sample data', clearSampleTitle:'Clear sample data?', clearSampleMessage:'Remove only the built-in sample roster and sample check-in history. Data you added will remain.', sampleCleared:'Sample data cleared', sampleRestoreTitle:'Sample data', sampleRestoreBody:'Add the sample roster and check-in history without replacing your current data.', restoreSample:'Show sample data', sampleRestored:'Sample data added', sampleAlreadyVisible:'Sample data is already displayed.',
+          sampleBannerTitle:'Showing sample roster and history', sampleBannerBody:'When you are done exploring, you can remove only the sample data.', clearSample:'Remove sample data', clearSampleTitle:'Clear sample data?', clearSampleMessage:'Remove only the built-in sample roster and sample check-in history. Data you added will remain.', sampleCleared:'Sample data cleared', sampleRestoreTitle:'Sample data', sampleRestoreBody:'Add the sample roster and check-in history without replacing your current data.', restoreSample:'Add sample data', sampleRestored:'Sample data added', samplePresent:'Already added', sampleAlreadyVisible:'Sample data is already displayed.',
           noActiveSession:'Set up a check-in', noActiveSessionBody:'Your roster has {count} people. Start with everyone or choose a group.', noRosterForReception:'Add your first participant', noRosterForReceptionBody:'Enter a name or import a CSV roster to get started.', startReception:'Start new check-in', goToReception:'Go to check-in', viewHistory:'View history', activeReception:'Active check-in', endReception:'End check-in', receptionFocus:'Reception view', exitReceptionFocus:'Back', exitReceptionFocusTitle:'Back to management view',
           targetPeople:'Target', checkedIn:'Checked in', notCheckedIn:'Pending', attendanceRate:'Check-in rate', all:'All', addWalkIn:'Add walk-in', search:'Search', searchReception:'Search name, ID, or group', groupFilter:'Filter by group', noGroup:'No group', enterToCheckIn:'Press Enter to check in “{name}”', enterToToggle:'Press Enter to {action} “{name}”', alreadyCheckedIn:'This person is already checked in.', noMatchingPeople:'No matching people', noMatchingPeopleBody:'Change the search or filter and try again.',
           recentActivity:'Latest activity', recentActivityBody:'Select a name to view this person’s session history.', noRecentActivity:'No activity yet.', personHistory:'Person history', currentStatus:'Current status', recentSessions:'Session history', recentSessionsBody:'Completed sessions remain on this device for later review.', noSessions:'No check-in history yet', noSessionsBody:'Start your first check-in and it will appear here.',
           rosterTitle:'Roster', rosterBody:'Keep one roster and reuse it for future check-ins.', addMember:'Add member', importCsv:'Import CSV', exportCsv:'Save CSV', searchRoster:'Search name, ID, group, or note', people:'people', allGroups:'All groups', name:'Name', memberId:'ID', group:'Group', note:'Note', actions:'Actions', rosterEmpty:'Your roster is empty', rosterEmptyBody:'Add members manually or import a CSV file.', rosterNoResults:'No matching members', rosterNoResultsBody:'Change the search text or group filter.', resetRosterFilters:'Clear filters',
           historyTitle:'Check-in history', historyBody:'Review previous sessions and remove individual sessions you no longer need.', attendanceCsv:'History CSV', deleteSessionTitle:'Delete check-in history', deleteSessionMessage:'Delete the history for “{name}”? It will also disappear from the attendance matrix.', deleteSessionConfirm:'Delete history', sessionDeleted:'Check-in history deleted', sessionRestored:'Check-in history restored', attendanceMatrix:'Attendance matrix', attendanceMatrixBody:'Compare attendance across recent sessions.',
-          dataTitle:'Data management', dataBody:'Roster and check-in history are stored in this browser. Save a backup when needed.', registeredPeople:'Registered people', sessions:'Sessions', records:'Records', localDataSize:'Local data', backupTitle:'Backup', backupBody:'Save the roster and all session history in one JSON file.', saveBackup:'Save JSON backup', restoreTitle:'Restore', restoreBody:'Replace the roster and history in this browser with a saved JSON backup.', restoreBackup:'Open JSON backup', privacyTitle:'Data summary', privacyBody:'Copy your participant, session and record counts.', copySummary:'Copy summary', resetTitle:'Delete all', resetBody:'Delete the roster and check-in history from this browser. Back up first if needed.', resetAll:'Delete all data',
+          dataTitle:'Data management', dataBody:'Your roster and check-in history are stored in this browser.', registeredPeople:'Registered people', sessions:'Sessions', records:'Records', localDataSize:'Local data', backupToolsTitle:'Backup and restore', backupBody:'Save the roster and all session history in one JSON file.', saveBackup:'Save JSON backup', restoreTitle:'Restore', restoreBody:'Replace the roster and history in this browser with a saved JSON backup.', restoreBackup:'Restore from backup', privacyTitle:'Data summary', privacyBody:'Copy your participant, session and record counts.', copySummary:'Copy summary', resetTitle:'Erase local data', resetBody:'Delete the roster and check-in history from this browser. Back up first if needed.', resetAll:'Delete all data',
           memberDialogAdd:'Add member', memberDialogEdit:'Edit member', activeRosterSnapshotNote:'A check-in keeps the roster snapshot from when it started. Editing or deleting the reusable roster does not change active or past check-in records.', editSessionName:'Edit check-in name', editSessionNameHelp:'Only the session name changes. People, mode, and records stay the same.', saveSessionName:'Save name', sessionNameSaved:'Check-in name updated', nameRequired:'Name *', saveMember:'Save', cancel:'Cancel', confirmTitle:'Confirm', confirmAction:'Continue', delete:'Delete', edit:'Edit', undo:'Undo', add:'Add',
           receptionName:'Check-in name', targetRoster:'Target', allMembers:'All members', mode:'Mode', modeCheckin:'Check-in', modeEntryExit:'Entry / Exit', modeCheckinHelp:'Record the first check-in time for each person.', modeEntryExitHelp:'Record entry, exit, and re-entry in chronological order.', targetPreview:'Target: {count} people', noTargetMembers:'There are no target members. Add people to the roster first.',
           addToRosterToo:'Also add this person to the reusable roster', walkIn:'Walk-in', checkedAt:'Checked in {time}', enter:'Enter', exit:'Exit', inside:'Inside', outside:'Outside', checkIn:'Check in', cancelCheckin:'Cancel',
@@ -1270,7 +1327,8 @@
           endSessionTitle:'End check-in', endSessionMessage:'End “{name}”? The session history will be kept.', sessionEnded:'Check-in ended', sessionStarted:'Check-in started', sessionReopened:'Check-in reopened',
           cancelCheckinTitle:'Cancel check-in', cancelCheckinMessage:'Cancel the check-in for “{name}”? The cancellation will remain in the activity history.', checkinCancelled:'Check-in cancelled', recorded:'Recorded',
           walkInAdded:'Walk-in added', rosterAlsoAdded:'Also added to roster', duplicateName:'A member with the same name already exists.',
-          csvFormat:'CSV format', csvFormatTitle:'Roster CSV format', csvFormatIntro:'Put column headers on the first row and one person per row after that. Only the name is required.', csvColumnsTitle:'Columns', csvColName:'Name — required', csvColId:'ID — optional', csvColGroup:'Group — optional', csvColNote:'Note — optional', csvExampleTitle:'Example', csvFormatNote:'Both English headers (name,id,group,note) and Japanese headers are supported. Without headers, the first column is treated as the name. Extra columns are ignored; up to 5,000 people can be imported at once.', downloadCsvTemplate:'Save CSV template', csvImported:'Added {count} people', csvNoRows:'No rows could be added.', csvInvalid:'Could not read the CSV. Put names in the first column or a name / 名前 column.', csvPartial:'Added {added} people; skipped {skipped} rows.', csvPreviewTitle:'Review CSV import', csvPlanned:'Will add', csvDuplicates:'Possible duplicates', csvSkipped:'Skipped', csvIncludeDuplicates:'Add possible duplicates too', csvDuplicateHelp:'Matching ID or matching name is treated as a possible duplicate. A matching ID with a different name is also highlighted.', csvSkippedHelp:'Rows with no name or values over the input limits are skipped. Extra columns are ignored.', csvDuplicateId:'Duplicate ID', csvDuplicateName:'Duplicate name', csvIdConflict:'Same ID, different name', csvNameConflict:'Same name, different ID', csvRowsLimit:'Up to 5,000 people can be imported at once.', csvImportConfirm:'Add these people', csvDuplicateTag:'Possible duplicate', csvMoreRows:'{count} more people', downloaded:'File saved', copied:'Copied', copyFailed:'Could not copy',
+          csvMethod:'Import method',csvModeAdd:'Add only',csvModeUpdate:'Update or add by ID',csvApplyRoster:'Apply to roster',csvDiffHint:'Match by ID. Blank cells keep existing values. Sessions already started are not changed.',csvDiffCounts:'Add {add} · Update {update} · Unchanged {same} · Skip {skip}',csvDiffDone:'Roster saved: {add} added, {update} updated',csvDiffUndo:'Roster changes undone',csvChangedSince:'The roster changed. Open the CSV again to review it.',csvDiffAdd:'Add',csvDiffUpdate:'Update',csvDiffSame:'Unchanged',csvDiffSkip:'Skip',csvNoId:'Missing ID',csvNeedIdHead:'An ID header is required',csvBadHeaders:'Repeated column heading',csvAmbId:'Duplicate or ambiguous ID',csvAmbName:'Another row has the same name',csvNewName:'A new ID needs a name',csvLongField:'Field length limit exceeded',csvRecord:'Record {n}',csvNext:'Next',csvPrev:'Previous',
+          csvFormat:'CSV format', csvFormatTitle:'Roster CSV format', csvFormatIntro:'Use one row per person. Adding a member requires a name; updating a member requires an ID header.', csvColumnsTitle:'Columns', csvColName:'Name — required for additions', csvColId:'ID — required for matching', csvColGroup:'Group — optional', csvColNote:'Note — optional', csvExampleTitle:'Example', csvFormatNote:'To update by ID, include an ID header. Blank or omitted fields keep their previous values. New IDs also need a name. Both English headers (name,id,group,note) and Japanese headers are supported. Without headers, the first column is treated as the name. Extra columns are ignored; up to 5,000 people can be imported at once.', downloadCsvTemplate:'Save CSV template', csvImported:'Added {count} people', csvNoRows:'No rows could be added.', csvInvalid:'Could not read the CSV. Put names in the first column or a name / 名前 column.', csvPartial:'Added {added} people; skipped {skipped} rows.', csvPreviewTitle:'Review CSV import', csvPlanned:'Will add', csvDuplicates:'Possible duplicates', csvSkipped:'Skipped', csvIncludeDuplicates:'Add possible duplicates too', csvDuplicateHelp:'Matching ID or matching name is treated as a possible duplicate. A matching ID with a different name is also highlighted.', csvSkippedHelp:'Rows with no name or values over the input limits are skipped. Extra columns are ignored.', csvDuplicateId:'Duplicate ID', csvDuplicateName:'Duplicate name', csvIdConflict:'Same ID, different name', csvNameConflict:'Same name, different ID', csvRowsLimit:'Up to 5,000 people can be imported at once.', csvImportConfirm:'Add these people', csvDuplicateTag:'Possible duplicate', csvMoreRows:'{count} more people', downloaded:'File saved', copied:'Copied', copyFailed:'Could not copy',
           backupRestored:'Backup restored', backupInvalid:'This backup could not be read.', restoreConfirmTitle:'Restore backup', restoreConfirmMessage:'Replace the current roster and history with the selected backup?', resetConfirmTitle:'Delete all data', resetConfirmMessage:'Delete the roster and all check-in history from this browser? This cannot be undone.', resetDone:'All data deleted',
           noHistory:'No records', presentMark:'Present', sessionCsv:'Save this check-in CSV', walkInCount:'Walk-ins', storageConflict:'Another tab changed the saved data. This tab has not overwritten it. To keep your edits, save a JSON backup from Data before reloading.', storageWriteFailed:'Could not save to browser storage. Save a JSON backup before closing this page.', storageReadFailed:'Saved data could not be read. Automatic saving is paused to avoid overwriting it. Restore a JSON backup or delete all data to start over.', storageBlocked:'Automatic saving is paused. Restore a JSON backup or delete all data.', absentMark:'Absent', notTarget:'Not target', sessionDetailPeople:'People', sessionDetailEvents:'Records', walkInOnly:'This session only',
           exportReception:'Export shown CSV ({count})', exportReceptionTitle:'Export shown reception', exportReceptionSummary:'Save the {count} people shown when this dialog opened, with the current search, group and attendance filters applied.', exportFilename:'File name (.csv)', saveCsv:'Save CSV',
@@ -1296,7 +1354,7 @@
       let receptionGroupFilter = '';
       let receptionExportSession = null, receptionExportFilename = '', pendingReceptionExport = null;
       let receptionFocus = false;
-      let pendingCsvImport = null;
+      let pendingCsvImport = null, csvGeneration = 0;
       let sessionModeDraft = 'checkin';
       let state = loadState();
       try { receptionFocus = sessionStorage.getItem(FOCUS_KEY)==='1' && Boolean(activeSession()); } catch {}
@@ -1544,11 +1602,11 @@
         select.innerHTML=`<option value="">${esc(t('allGroups'))}</option>`+groups.map(g=>`<option value="${esc(`group:${g}`)}">${esc(g)}</option>`).join('')+(hasUngrouped?`<option value="ungrouped">${esc(t('noGroup'))}</option>`:'');
         if([...select.options].some(o=>o.value===value))select.value=value;else{receptionGroupFilter='';select.value='';}
       }
-      function visibleReceptionPeople(session){
+      function visibleReceptionPeople(session,statuses){
         const q=normalizedText($('#receptionSearch').value);
         return (session.targetMembers||[]).filter(p=>{
-          const st=personStatus(session,personKey(p));
-          const filterOk=receptionFilter==='all'||(receptionFilter==='present'?st.present:!st.present);
+          const st=statuses?.get(personKey(p))||personStatus(session,personKey(p));
+          const filterOk=receptionFilter==='all'||(receptionFilter==='inside'?st.inside:receptionFilter==='present'?st.present:!st.present);
           const groupOk=!receptionGroupFilter||(receptionGroupFilter==='ungrouped'?!p.group?.trim():`group:${p.group?.trim()}`===receptionGroupFilter);
           const queryOk=!q||normalizedText([p.name,p.externalId,p.group].join(' ')).includes(q);
           return filterOk&&groupOk&&queryOk;
@@ -1568,7 +1626,13 @@
         // Search and filters belong to one reception, including reopened sessions.
         const sessionId=session?.id||null;
         if(receptionSessionId!==sessionId){receptionSessionId=sessionId;receptionFilter='pending';receptionGroupFilter='';$('#receptionSearch').value='';}
-        $$('.segment[data-reception-filter]').forEach(button=>{const selected=button.dataset.receptionFilter===receptionFilter;button.classList.toggle('is-active',selected);button.setAttribute('aria-pressed',String(selected));});
+        const tracksExits=session?.mode==='entryexit';
+        if(!tracksExits && receptionFilter==='inside')receptionFilter='pending';
+        $$('.segment[data-reception-filter]').forEach(button=>{
+          button.hidden=button.dataset.receptionFilter==='inside'&&!tracksExits;
+          const selected=button.dataset.receptionFilter===receptionFilter;
+          button.classList.toggle('is-active',selected);button.setAttribute('aria-pressed',String(selected));
+        });
         if(!session&&receptionFocus)setReceptionFocus(false,{skipRender:true});
         document.body.classList.toggle('reception-focus',Boolean(session&&receptionFocus));
         $('#localBadge').hidden=currentPage!=='reception'||!!session;
@@ -1577,20 +1641,28 @@
         if(!session){ const hasRoster=state.members.length>0; $('#receptionTitle').textContent=t(hasRoster?'noActiveSession':'noRosterForReception'); $('#receptionEmptyText').textContent=t(!hasRoster?'noRosterForReceptionBody':state.members.every(m=>m.sample)?'sampleBody':'noActiveSessionBody',{count:state.members.length}); $('#rosterShortcut').textContent=t(hasRoster?'openRoster':'shortcutCsv'); $('#startSessionButton').disabled=false; $('#startSessionButton').querySelector('span').textContent=t(hasRoster?'startReception':'addMember'); $('#receptionSearchHint').textContent=''; }
         if(session){
           $('#activeSessionName').textContent=session.name; $('#activeSessionMode').textContent=session.mode==='entryexit'?t('modeEntryExitLabel'):t('modeCheckinLabel'); $('#activeSessionStarted').textContent=t('started',{time:fmtDateTime(session.startedAt)});
-          const people=session.targetMembers||[]; const present=people.filter(p=>personStatus(session,personKey(p)).present).length; const pending=people.length-present;
+          const people=session.targetMembers||[], statuses=new Map();
+          let present=0, inside=0;
+          for(const p of people){
+            const key=personKey(p), st=personStatus(session,key);statuses.set(key,st);
+            if(st.present)present++;if(st.inside)inside++;
+          }
+          const pending=people.length-present;
+          $('#insideCountPill').textContent=inside;
           $('#metricTarget').textContent=people.length; $('#metricPresent').textContent=present; $('#metricPending').textContent=pending; $('#metricRate').textContent=people.length?`${Math.round(present/people.length*100)}%`:'0%'; $('#pendingCountPill').textContent=pending; $('#presentCountPill').textContent=present;
-          renderReceptionGroupFilter(session); const filtered=visibleReceptionPeople(session);
+          renderReceptionGroupFilter(session); const filtered=visibleReceptionPeople(session,statuses);
           exportButton.disabled=!filtered.length;exportButton.textContent=t('exportReception',{count:filtered.length});
           if(pendingReceptionExport)$('#receptionExportSummary').textContent=t('exportReceptionSummary',{count:pendingReceptionExport.rows.length-1});
           const finished=people.length>0 && !pending && receptionFilter==='pending' && !receptionGroupFilter && !$('#receptionSearch').value.trim();
-          $('#listEmptyTitle').textContent=t(finished?'allChecked':'noMatchingPeople');
-          $('#listEmptyBody').textContent=t(finished?'allCheckedBody':'noMatchingPeopleBody');
-          $('#receptionNoResults').classList.toggle('hidden',filtered.length>0); $('#receptionMemberList').innerHTML=filtered.map(p=>receptionPersonHtml(session,p)).join(''); updateReceptionSearchHint(session,filtered); renderRecentActivity(session);
+          const nobodyHere=receptionFilter==='inside'&&!inside;
+          $('#listEmptyTitle').textContent=t(finished?'allChecked':nobodyHere?'nobodyHere':'noMatchingPeople');
+          $('#listEmptyBody').textContent=t(finished?'allCheckedBody':nobodyHere?'nobodyHereBody':'noMatchingPeopleBody');
+          $('#receptionNoResults').classList.toggle('hidden',filtered.length>0); $('#receptionMemberList').innerHTML=filtered.map(p=>receptionPersonHtml(session,p,statuses.get(personKey(p)))).join(''); updateReceptionSearchHint(session,filtered); renderRecentActivity(session);
         }
         renderSessionLists();
       }
 
-      function receptionPersonHtml(session,p){ const key=personKey(p), st=personStatus(session,key); const meta=[p.externalId,p.group].filter(Boolean).map(esc); const walk=p.isWalkIn?`<span class="tag walkin">${esc(t('walkIn'))}</span>`:''; let action=''; let status='';
+      function receptionPersonHtml(session,p,st){ const key=personKey(p); const meta=[p.externalId,p.group].filter(Boolean).map(esc); const walk=p.isWalkIn?`<span class="tag walkin">${esc(t('walkIn'))}</span>`:''; let action=''; let status='';
         if(session.mode==='entryexit'){ action=`<button class="button ${st.inside?'':'primary'} check-action" type="button" data-entry-toggle="${esc(key)}">${esc(st.inside?t('exit'):t('enter'))}</button>`; if(st.last)status=`<span class="${st.inside?'checked-time':''}">${esc(st.inside?t('inside'):t('outside'))} · ${esc(fmtTime(st.last.at))}</span>`; }
         else if(st.present){ status=`<span class="checked-time">${esc(t('checkedAt',{time:fmtTime(st.last?.at)}))}</span>`; action=`<button class="button small check-action" type="button" data-cancel-checkin="${esc(key)}">${esc(t('cancelCheckin'))}</button>`; }
         else action=`<button class="button primary check-action" type="button" data-checkin="${esc(key)}">${esc(t('checkIn'))}</button>`;
@@ -1606,7 +1678,7 @@
       function renderHistory(){ const sessions=[...state.sessions].sort((a,b)=>String(b.startedAt).localeCompare(String(a.startedAt))); $('#historyEmpty').classList.toggle('hidden',sessions.length>0); $('#historySessionList').innerHTML=sessions.map(sessionCardHtml).join(''); $('#matrixPanel').classList.toggle('hidden',sessions.length===0); renderMatrix(sessions.slice(0,8).reverse()); }
       function renderMatrix(sessions){ if(!sessions.length){$('#attendanceMatrix').innerHTML='';return;}const people=new Map();for(const m of state.members)people.set(m.id,{id:m.id,name:m.name});for(const x of sessions){for(const p of x.targetMembers||[]){if(p.isWalkIn||!p.memberId)continue;if(!people.has(p.memberId))people.set(p.memberId,{id:p.memberId,name:p.name});}}const roster=[...people.values()].sort((a,b)=>a.name.localeCompare(b.name,language==='ja'?'ja':'en'));let html='<thead><tr><th>'+esc(t('name'))+'</th>'+sessions.map(x=>`<th title="${esc(x.name)}">${esc(fmtShortDate(x.startedAt))}</th>`).join('')+'</tr></thead><tbody>';for(const m of roster){html+=`<tr><td>${esc(m.name)}</td>`;for(const x of sessions){const snap=(x.targetMembers||[]).find(p=>p.memberId===m.id);if(!snap)html+='<td title="'+esc(t('notTarget'))+'">·</td>';else{const present=personStatus(x,m.id).present;html+=present?`<td class="present" title="${esc(t('presentMark'))}">✓</td>`:`<td class="absent" title="${esc(t('absentMark'))}">–</td>`;}}html+='</tr>';}html+='</tbody>';$('#attendanceMatrix').innerHTML=html;}
 
-      function renderData(){ const eventCount=state.sessions.reduce((n,s)=>n+sessionRecordCount(s),0); const bytes=new Blob([JSON.stringify(state)]).size; $('#dataMemberCount').textContent=state.members.length; $('#dataSessionCount').textContent=state.sessions.length; $('#dataEventCount').textContent=eventCount; $('#dataStorageSize').textContent=bytes<1024?`${bytes} B`:`${(bytes/1024).toFixed(bytes>10240?0:1)} KB`; $('#exportRosterButton').disabled=!state.members.length; $('#exportAttendanceButton').disabled=!state.sessions.length; const restoreSample=$('#restoreSampleButton'); if(restoreSample){restoreSample.disabled=hasSampleData();restoreSample.title=hasSampleData()?t('sampleAlreadyVisible'):'';} const warning=$('#storageWarning');if(warning){const key=warningKey();warning.classList.toggle('hidden',!key);warning.textContent=key?t(key):'';} }
+      function renderData(){ const eventCount=state.sessions.reduce((n,s)=>n+sessionRecordCount(s),0); const bytes=new Blob([JSON.stringify(state)]).size; $('#dataMemberCount').textContent=state.members.length; $('#dataSessionCount').textContent=state.sessions.length; $('#dataEventCount').textContent=eventCount; $('#dataStorageSize').textContent=bytes<1024?`${bytes} B`:`${(bytes/1024).toFixed(bytes>10240?0:1)} KB`; $('#exportRosterButton').disabled=!state.members.length; $('#exportAttendanceButton').disabled=!state.sessions.length; const restoreSample=$('#restoreSampleButton'); if(restoreSample){const present=hasSampleData();restoreSample.disabled=present;restoreSample.textContent=t(present?'samplePresent':'restoreSample');restoreSample.title=present?t('sampleAlreadyVisible'):'';} const warning=$('#storageWarning');if(warning){const key=warningKey();warning.classList.toggle('hidden',!key);warning.textContent=key?t(key):'';} }
 
       function openMemberDialog(member=null){ $('#editingMemberId').value=member?.id||''; $('#memberDialogTitle').textContent=t(member?'memberDialogEdit':'memberDialogAdd'); $('#memberNameInput').value=member?.name||''; $('#memberExternalIdInput').value=member?.externalId||''; $('#memberGroupInput').value=member?.group||''; $('#memberNoteInput').value=member?.note||''; const hint=$('#memberSnapshotHint');if(hint)hint.classList.toggle('hidden',!(member&&activeSession())); $('#memberDialog').showModal(); requestAnimationFrame(()=>$('#memberNameInput').focus()); }
       function closeDialog(id){ const d=$(id); if(d?.open)d.close(); }
@@ -1643,13 +1715,158 @@
       function buildDuplicateIndexes(){const ids=new Map(),names=new Map();for(const m of state.members){const ik=normalizedText(m.externalId),nk=normalizedText(m.name);if(ik&&!ids.has(ik))ids.set(ik,m);if(nk&&!names.has(nk))names.set(nk,m);}return {ids,names};}
       function duplicateReason(c,indexes){const ik=normalizedText(c.externalId),nk=normalizedText(c.name);if(ik&&indexes.ids.has(ik)){const e=indexes.ids.get(ik);return normalizedText(e.name)===nk?'id':'id-conflict';}if(nk&&indexes.names.has(nk)){const e=indexes.names.get(nk),ei=normalizedText(e.externalId);return ik&&ei&&ik!==ei?'name-conflict':'name';}return '';}
       function rememberDuplicateCandidate(c,indexes){const ik=normalizedText(c.externalId),nk=normalizedText(c.name);if(ik&&!indexes.ids.has(ik))indexes.ids.set(ik,c);if(nk&&!indexes.names.has(nk))indexes.names.set(nk,c);}
-      function analyzeRosterCsv(text){const rows=parseCsv(String(text||'').replace(/^﻿/,''));if(!rows.length)throw new Error('empty');const headers=rows[0].map(v=>normalizedText(v.trim()));const known=headers.some(h=>['name','名前','氏名'].includes(h));const start=known?1:0;if(rows.length-start>5000)throw new Error('too-many');const idx={name:known?headers.findIndex(h=>['name','名前','氏名'].includes(h)):0,id:known?headers.findIndex(h=>['id','member id','会員id','社員番号'].includes(h)):-1,group:known?headers.findIndex(h=>['group','グループ','所属'].includes(h)):-1,note:known?headers.findIndex(h=>['note','メモ','備考'].includes(h)):-1};const candidates=[],indexes=buildDuplicateIndexes();let skipped=0;for(const r of rows.slice(start)){const name=(r[idx.name]||'').trim(),externalId=idx.id>=0?(r[idx.id]||'').trim():'',group=idx.group>=0?(r[idx.group]||'').trim():'',note=idx.note>=0?(r[idx.note]||'').trim():'';if(!name||name.length>120||externalId.length>80||group.length>80||note.length>500){skipped++;continue;}const c={name,externalId,group,note,duplicateReason:''};c.duplicateReason=duplicateReason(c,indexes);candidates.push(c);rememberDuplicateCandidate(c,indexes);}return {candidates,skipped};}
-      function duplicateLabel(reason){return reason==='id-conflict'?t('csvIdConflict'):reason==='name-conflict'?t('csvNameConflict'):reason==='id'?t('csvDuplicateId'):reason==='name'?t('csvDuplicateName'):t('csvDuplicateTag');}
-      function renderCsvPreview(){if(!pendingCsvImport)return;const include=$('#csvIncludeDuplicates').checked;const duplicates=pendingCsvImport.candidates.filter(c=>c.duplicateReason).length;const planned=pendingCsvImport.candidates.filter(c=>include||!c.duplicateReason).length;$('#csvPlannedCount').textContent=planned;$('#csvDuplicateCount').textContent=duplicates;$('#csvSkippedCount').textContent=pendingCsvImport.skipped;const preview=pendingCsvImport.candidates.slice(0,10);$('#csvPreviewList').innerHTML=preview.map(c=>`<div class="csv-preview-row"><div><strong>${esc(c.name)}</strong><span>${esc([c.externalId,c.group].filter(Boolean).join(' · ')||'—')}</span></div>${c.duplicateReason?`<span class="tag walkin">${esc(duplicateLabel(c.duplicateReason))}</span>`:''}</div>`).join('')+(pendingCsvImport.candidates.length>10?`<div class="csv-preview-more">${esc(t('csvMoreRows',{count:pendingCsvImport.candidates.length-10}))}</div>`:'');$('#confirmCsvImportButton').disabled=planned===0;}
-      function closeCsvPreview(){if($('#csvPreviewDialog').open)$('#csvPreviewDialog').close();pendingCsvImport=null;$('#rosterCsvInput').value='';$('#csvIncludeDuplicates').checked=false;}
-      function importRosterCsv(file){const reader=new FileReader();reader.onload=()=>{try{const result=analyzeRosterCsv(reader.result);if(!result.candidates.length){toast(t('csvNoRows'),{tone:'warning'});$('#rosterCsvInput').value='';return;}pendingCsvImport=result;$('#csvIncludeDuplicates').checked=false;renderCsvPreview();$('#csvPreviewDialog').showModal();}catch(error){toast(t(error?.message==='too-many'?'csvRowsLimit':'csvInvalid'),{tone:'warning'});$('#rosterCsvInput').value='';}};reader.onerror=()=>{toast(t('csvInvalid'),{tone:'warning'});$('#rosterCsvInput').value='';};reader.readAsText(file);}
-      function confirmCsvImport(){if(!pendingCsvImport)return;const include=$('#csvIncludeDuplicates').checked;const selected=pendingCsvImport.candidates.filter(c=>include||!c.duplicateReason);if(!selected.length)return;for(const c of selected)state.members.push({id:id('member'),name:c.name,externalId:c.externalId,group:c.group,note:c.note,sample:false,createdAt:new Date().toISOString()});const skipped=pendingCsvImport.skipped+(include?0:pendingCsvImport.candidates.filter(c=>c.duplicateReason).length);const added=selected.length;closeCsvPreview();persist(()=>toast(skipped?t('csvPartial',{added,skipped}):t('csvImported',{count:added}),{tone:'success'}));}
 
+      function analyzeRosterCsv(text){
+        const raw=parseCsv(String(text||'').replace(/^\uFEFF/,''));
+        if(!raw.length)throw new Error('empty');
+        const aliases={name:['name','名前','氏名'],externalId:['id','member id','会員id','社員番号'],group:['group','グループ','所属'],note:['note','メモ','備考']};
+        const headers=raw[0].map(v=>normalizedText(v.trim())), columns={};
+        let repeated=false;
+        for(const [key,words] of Object.entries(aliases)){
+          columns[key]=headers.findIndex(h=>words.includes(h));
+          if(headers.filter(h=>words.includes(h)).length>1)repeated=true;
+        }
+        const named=columns.name!==-1, identified=columns.externalId!==-1, partial=!named&&identified;
+        const records=raw.slice(named||identified?1:0);
+        if(records.length>5000)throw new Error('too-many');
+        if(!named&&!identified)columns.name=0;
+        const rows=records.map((r,i)=>{
+          const get=k=>r[columns[k]]||'';
+          return {n:i+1,name:get('name').trim(),externalId:get('externalId'),group:get('group').trim(),note:get('note').trim()};
+        });
+        const candidates=[],indexes=buildDuplicateIndexes();let skipped=0;
+        for(const r of rows){
+          const c={name:r.name,externalId:r.externalId.trim(),group:r.group,note:r.note};
+          if(!c.name||csvTooLong(c)){skipped++;continue;}
+          c.duplicateReason=duplicateReason(c,indexes);candidates.push(c);rememberDuplicateCandidate(c,indexes);
+        }
+        return {rows,candidates,skipped,identified,repeated,partial};
+      }
+      function csvTooLong(r){return r.name.length>120||r.externalId.length>80||r.group.length>80||r.note.length>500;}
+      function duplicateLabel(reason){return reason==='id-conflict'?t('csvIdConflict'):reason==='name-conflict'?t('csvNameConflict'):reason==='id'?t('csvDuplicateId'):reason==='name'?t('csvDuplicateName'):t('csvDuplicateTag');}
+
+      // Folded indexes only detect ambiguity. Never use a folded ID or a name to choose a member.
+      function planRosterChanges(sheet,members){
+        const key=x=>normalizedText((x||'').trim());
+        const index=(array,read)=>{
+          const map=new Map();
+          for(const x of array){const k=key(read(x));if(k){const slot=map.get(k);if(slot)slot.push(x);else map.set(k,[x]);}}
+          return map;
+        };
+        const byId=index(members,m=>m.externalId), byName=index(members,m=>m.name);
+        const csvIds=index(sheet.rows,r=>r.externalId),csvNames=index(sheet.rows,r=>r.name);
+        const counts={add:0,update:0,same:0,skip:0};
+        const entries=sheet.rows.map(r=>{
+          const ik=key(r.externalId),nk=key(r.name);
+          const matches=byId.get(ik)||[], current=matches[0];
+          const entry={r,kind:'skip',reason:'',changes:[]};
+          if(sheet.repeated)entry.reason='csvBadHeaders';
+          else if(!sheet.identified)entry.reason='csvNeedIdHead';
+          else if(!ik)entry.reason='csvNoId';
+          else if(csvTooLong(r))entry.reason='csvLongField';
+          else if(r.externalId!==r.externalId.trim()||csvIds.get(ik).length>1||matches.length>1||(current&&current.externalId!==r.externalId))entry.reason='csvAmbId';
+          else if(!current&&!r.name)entry.reason='csvNewName';
+          else if(nk&&((csvNames.get(nk)||[]).length>1||(byName.get(nk)||[]).some(m=>m!==current)))entry.reason='csvAmbName';
+          else if(!current)entry.kind='add';
+          else{
+            entry.memberId=current.id;entry.displayName=r.name||current.name;
+            for(const k of ['name','group','note']){
+              const before=current[k]||'';
+              if(r[k]&&r[k]!==before)entry.changes.push({k,before,after:r[k]});
+            }
+            entry.kind=entry.changes.length?'update':'same';
+          }
+          counts[entry.kind]++;return entry;
+        });
+        return {entries,counts};
+      }
+      const csvPageSize=25;
+      function renderCsvPreview(){
+        const p=pendingCsvImport;if(!p)return;
+        const diff=$('#csvImportMode').value==='update', confirm=$('#confirmCsvImportButton');
+        $('#csvAddOptions').hidden=diff;$('#csvDiffIntro').hidden=!diff;$('#csvPageControls').hidden=true;
+        confirm.textContent=t(diff?'csvApplyRoster':'csvImportConfirm');
+        if(diff){
+          const {entries,counts}=p.plan;
+          $('#csvDiffCounts').textContent=t('csvDiffCounts',counts);confirm.disabled=counts.add+counts.update===0;
+          const start=p.page*csvPageSize, slice=entries.slice(start,start+csvPageSize);
+          const labels={add:'csvDiffAdd',update:'csvDiffUpdate',same:'csvDiffSame',skip:'csvDiffSkip'};
+          $('#csvPreviewList').innerHTML=slice.map(({r,kind,reason,changes,displayName})=>{
+            const details=changes.map(c=>`${t(c.k)}: ${c.before||'—'} → ${c.after}`);
+            if(reason)details.push(t(reason));
+            else if(kind==='add'&&r.group)details.push(`${t('group')}: ${r.group}`);
+            if(kind==='add'&&r.note)details.push(`${t('note')}: ${r.note}`);
+            return `<div class="csv-preview-row"><div><strong>${esc(displayName||r.name||t('csvRecord',{n:r.n}))}</strong><span>${esc([r.externalId,...details].filter(Boolean).join(' · ')||'—')}</span></div><span>${esc(t(labels[kind]))}</span></div>`;
+          }).join('');
+          $('#csvPageControls').hidden=entries.length<=csvPageSize;
+          $('#csvPageRange').textContent=`${start+1}–${start+slice.length} / ${entries.length}`;
+          $('#csvPrev').disabled=!p.page;$('#csvNext').disabled=start+slice.length>=entries.length;
+        }else{
+          const include=$('#csvIncludeDuplicates').checked, duplicates=p.candidates.filter(c=>c.duplicateReason).length;
+          const planned=p.candidates.length-(include?0:duplicates);$('#csvPlannedCount').textContent=planned;
+          $('#csvDuplicateCount').textContent=duplicates;$('#csvSkippedCount').textContent=p.skipped;confirm.disabled=planned===0;
+          $('#csvPreviewList').innerHTML=p.candidates.slice(0,10).map(c=>`<div class="csv-preview-row"><div><strong>${esc(c.name)}</strong><span>${esc([c.externalId,c.group].filter(Boolean).join(' · ')||'—')}</span></div>${c.duplicateReason?`<span class="tag walkin">${esc(duplicateLabel(c.duplicateReason))}</span>`:''}</div>`).join('')+(p.candidates.length>10?`<div class="csv-preview-more">${esc(t('csvMoreRows',{count:p.candidates.length-10}))}</div>`:'');
+        }
+      }
+      function closeCsvPreview(){
+        ++csvGeneration;pendingCsvImport=null;
+        if($('#csvPreviewDialog').open)$('#csvPreviewDialog').close();
+        $('#rosterCsvInput').value='';$('#csvIncludeDuplicates').checked=false;
+      }
+      function importRosterCsv(file){
+        const generation=++csvGeneration, reader=new FileReader();
+        reader.onload=()=>{
+          if(generation!==csvGeneration)return;
+          try{
+            const sheet=analyzeRosterCsv(reader.result);
+            if(!sheet.rows.length||(!sheet.identified&&!sheet.candidates.length)){toast(t('csvNoRows'),{tone:'warning'});$('#rosterCsvInput').value='';return;}
+            pendingCsvImport={...sheet,plan:planRosterChanges(sheet,state.members),page:0,roster:JSON.stringify(state.members)};
+            $('#csvIncludeDuplicates').checked=false;$('#csvAddOption').disabled=sheet.partial;
+            $('#csvImportMode').value=sheet.partial?'update':'add';renderCsvPreview();
+            if(!$('#csvPreviewDialog').open)$('#csvPreviewDialog').showModal();
+          }catch(error){toast(t(error?.message==='too-many'?'csvRowsLimit':'csvInvalid'),{tone:'warning'});$('#rosterCsvInput').value='';}
+        };
+        reader.onerror=()=>{if(generation===csvGeneration){toast(t('csvInvalid'),{tone:'warning'});$('#rosterCsvInput').value='';}};
+        reader.readAsText(file);
+      }
+      function confirmCsvImport(){
+        const p=pendingCsvImport;if(!p)return;
+        if(p.roster!==JSON.stringify(state.members)){
+          closeCsvPreview();toast(t('csvChangedSince'),{tone:'warning'});return;
+        }
+        if(storageOverwriteBlocked||storageConflict){closeCsvPreview();showSaveWarning();return;}
+        // Check the preview's base before changing memory. persist also repeats this check under the write lock.
+        try{if(localStorage.getItem(STORAGE_KEY)!==storedRaw){closeCsvPreview();syncFromOtherTab();toast(t('csvChangedSince'),{tone:'warning'});return;}}
+        catch{closeCsvPreview();storageReadFailure=storageOverwriteBlocked=true;showSaveWarning();return;}
+        if($('#csvImportMode').value==='update'){
+          const {counts,entries}=p.plan;if(!counts.add&&!counts.update)return;
+          const changed=new Map(),added=[],before=new Map(),after=new Map();
+          const time=new Date().toISOString(),ids=new Set(state.members.map(m=>m.id));
+          for(const {kind,r,changes,memberId} of entries){
+            if(kind==='update')changed.set(memberId,Object.fromEntries(changes.map(c=>[c.k,c.after])));
+            if(kind==='add'){
+              let mid;do{mid=id('member');}while(ids.has(mid));ids.add(mid);
+              const m={id:mid,name:r.name,externalId:r.externalId,group:r.group,note:r.note,sample:false,createdAt:time};
+              added.push(m);after.set(mid,JSON.stringify(m));
+            }
+          }
+          state.members=state.members.map(m=>{
+            if(!changed.has(m.id))return m;
+            const next={...m,...changed.get(m.id),sample:false,updatedAt:time};
+            before.set(m.id,m);after.set(m.id,JSON.stringify(next));return next;
+          }).concat(added);
+          closeCsvPreview();persist(()=>toast(t('csvDiffDone',counts),{tone:'success',duration:7000,actionLabel:t('undo'),onAction:()=>{
+            const current=new Map(state.members.map(m=>[m.id,m]));
+            if([...after].some(([mid,expected])=>JSON.stringify(current.get(mid))!==expected)){toast(t('csvChangedSince'),{tone:'warning'});return;}
+            state.members=state.members.filter(m=>!after.has(m.id)||before.has(m.id)).map(m=>before.get(m.id)||m);
+            persist(()=>toast(t('csvDiffUndo'),{tone:'success'}));
+          }}));return;
+        }
+        const include=$('#csvIncludeDuplicates').checked,selected=p.candidates.filter(c=>include||!c.duplicateReason);if(!selected.length)return;
+        for(const c of selected)state.members.push({id:id('member'),name:c.name,externalId:c.externalId,group:c.group,note:c.note,sample:false,createdAt:new Date().toISOString()});
+        const skipped=p.skipped+p.candidates.length-selected.length;closeCsvPreview();
+        persist(()=>toast(skipped?t('csvPartial',{added:selected.length,skipped}):t('csvImported',{count:selected.length}),{tone:'success'}));
+      }
       function exportRoster(){const rows=[['name','id','group','note'],...state.members.map(m=>[m.name,m.externalId||'',m.group||'',m.note||''])];download('check-in-roster.csv','\ufeff'+rows.map(r=>r.map(csvEscape).join(',')).join('\r\n'),'text/csv;charset=utf-8');}
       function attendanceRows(sessions,peopleForSession=x=>x.targetMembers||[]){const rows=[['session','started_at','ended_at','mode','name','id','group','walk_in','status','first_record_at','last_record_at']];for(const x of sessions){for(const p of peopleForSession(x)){const key=personKey(p),events=effectivePersonEvents(x,key),st=personStatus(x,key);rows.push([x.name,x.startedAt,x.endedAt||'',x.mode,p.name,p.externalId||'',p.group||'',p.isWalkIn?'1':'0',st.present?'present':'absent',events[0]?.at||'',events.at(-1)?.at||'']);}}return rows;}
       function receptionCsvFilename(value,fallback){
@@ -1734,6 +1951,10 @@
       $('#receptionSearch').addEventListener('keydown',e=>{if(e.key!=='Enter'||e.isComposing||e.keyCode===229||e.repeat)return;const s=activeSession();if(!s)return;const filtered=visibleReceptionPeople(s);if(filtered.length!==1)return;e.preventDefault();const p=filtered[0],key=personKey(p),st=personStatus(s,key);if(s.mode==='entryexit')toggleEntry(key);else if(!st.present)addEvent(key,'checkin');else toast(t('alreadyCheckedIn'),{tone:'warning'});});
       $('#rosterSearch').addEventListener('input',renderRoster); $('#rosterGroupFilter').addEventListener('change',renderRoster);
       $('#importRosterButton').addEventListener('click',()=>$('#rosterCsvInput').click()); $('#csvFormatButton').addEventListener('click',openCsvFormat); $('#rosterCsvInput').addEventListener('change',e=>e.target.files[0]&&importRosterCsv(e.target.files[0])); $('#exportRosterButton').addEventListener('click',exportRoster); $('#exportAttendanceButton').addEventListener('click',exportAttendance);
+      $('#csvImportMode').addEventListener('change',()=>{if(pendingCsvImport)pendingCsvImport.page=0;renderCsvPreview();});
+      for(const [selector,offset] of [['#csvPrev',-1],['#csvNext',1]])$(selector).addEventListener('click',()=>{
+        const p=pendingCsvImport;if(!p)return;p.page=Math.max(0,Math.min(Math.ceil(p.plan.entries.length/csvPageSize)-1,p.page+offset));renderCsvPreview();$('#csvPreviewList').scrollTop=0;
+      });
       $('#csvIncludeDuplicates').addEventListener('change',renderCsvPreview); $('#confirmCsvImportButton').addEventListener('click',confirmCsvImport); $('#closeCsvPreviewDialog').addEventListener('click',closeCsvPreview); $('#cancelCsvPreviewDialog').addEventListener('click',closeCsvPreview); $('#csvPreviewDialog').addEventListener('cancel',e=>{e.preventDefault();closeCsvPreview();}); $('#csvPreviewDialog').addEventListener('click',e=>{const d=$('#csvPreviewDialog');if(e.target!==d)return;const r=d.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)closeCsvPreview();});
       $('#exportBackupButton').addEventListener('click',exportBackup); $('#restoreSampleButton').addEventListener('click',restoreSampleData); $('#importBackupButton').addEventListener('click',()=>$('#backupInput').click()); $('#backupInput').addEventListener('change',e=>e.target.files[0]&&importBackup(e.target.files[0])); $('#copySummaryButton').addEventListener('click',copySummary); $('#resetAllButton').addEventListener('click',resetAll);
       $('#clearSampleButton').addEventListener('click',clearSampleData); $('#downloadCsvTemplateButton').addEventListener('click',downloadCsvTemplate); $('#closeCsvFormatDialog').addEventListener('click',()=>closeDialog('#csvFormatDialog')); $('#closeCsvFormatDialogBottom').addEventListener('click',()=>closeDialog('#csvFormatDialog')); $('#csvFormatDialog').addEventListener('click',e=>{const d=$('#csvFormatDialog');if(e.target!==d)return;const r=d.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)d.close();});

@@ -426,3 +426,94 @@ for (const file of targets) {
     assert.equal(app.node('#appToast').dataset.tone,'warning');
   });
 }
+
+for (const file of targets) for (const language of ['ja', 'en']) {
+  const label = file + ' / ' + language;
+  test(label + ': Here now distinguishes re-entry from having attended; Undo, correction and restore recalculate the count', async () => {
+    const app = boot(file, language), session = app.start('entryexit');
+    const here = app.filters.find(b => b.dataset.receptionFilter === 'inside');
+    const count = () => Number(app.node('#insideCountPill').textContent);
+    const move = id => { app.filter('all'); app.search(id); app.key(); };
+    assert.ok(here && !here.hidden);
+    assert.equal(count(), 0);
+    move('FAKE-001'); move('FAKE-002'); move('FAKE-001');
+    app.filter('inside'); selected(app, 'inside');
+    assert.equal(count(), 1); assert.deepEqual(visible(app), ['synthetic-b']);
+    app.filter('present'); assert.deepEqual(visible(app), ['synthetic-a', 'synthetic-b']);
+    move('FAKE-001'); app.filter('inside'); assert.equal(count(), 2);
+    app.group('Test A'); app.search('ＡＬＰＨＡ'); assert.deepEqual(visible(app), ['synthetic-a']);
+    app.openExport(); app.submitExport(); assert.deepEqual(dataRows(await csvDownload(app)).map(r => r[5]), ['FAKE-001']);
+    app.key(); assert.deepEqual(visible(app), []); assert.equal(count(), 1); assert.equal(app.node('#exportReceptionButton').disabled, true);
+    app.node('#appToastAction').click(); assert.equal(count(), 2);
+    app.group(''); app.search(''); assert.deepEqual(visible(app), ['synthetic-a', 'synthetic-b']);
+    // Old v1 backups store only events, not occupancy. A correction can undo another correction.
+    const last = session.events.at(-1);
+    session.events.push({id:'correction-1',personId:last.personId,type:'reversal',at:last.at,targetEventId:last.id});
+    app.renderReception(); assert.equal(count(), 1);
+    session.events.push({id:'correction-2',personId:last.personId,type:'reversal',at:last.at,targetEventId:'correction-1'});
+    const backup = JSON.parse(JSON.stringify(app.state));
+    await app.restore(backup); app.filter('inside'); assert.equal(count(), 2);
+    assert.deepEqual(visible(app), ['synthetic-a', 'synthetic-b']);
+  });
+  test(label + ': Here now is hidden in check-in mode, including after an entry / exit session ends', async () => {
+    const app = boot(file, language), here = app.filters.find(b => b.dataset.receptionFilter === 'inside');
+    assert.ok(here?.hidden);
+    app.start('entryexit'); assert.equal(here.hidden, false);
+    app.filter('inside'); await app.end(); assert.equal(here.hidden, true);
+    app.start('checkin'); assert.equal(here.hidden, true); selected(app,'pending');
+  });
+}
+
+// Exercise the same preview and confirm controls used by a real file selection.
+function rosterUpload(app,content,mode='update') {
+  app.node('#rosterCsvInput').dispatch('change',{target:{files:[{content}]}});
+  assert.equal(app.node('#csvPreviewDialog').open,true);
+  app.node('#csvImportMode').value=mode; app.node('#csvImportMode').dispatch('change');
+}
+for (const file of targets) {
+  test(`${file}: ID update preserves session snapshots and empty fields; Undo restores the roster only`,async()=>{
+    const app=boot(file); app.start(); await app.end(); app.start('entryexit');
+    const history=JSON.stringify(app.state.sessions), roster=JSON.stringify(app.state.members);
+    rosterUpload(app,'\ufeff名前,ID,グループ,メモ\r\nRenamed,FAKE-001,,Changed\r\nSynthetic Beta,FAKE-002,,\r\nNew member,001,Group,\r\nNewer member,1,Group,\r\nMissing ID,,Group,');
+    assert.match(app.node('#csvDiffCounts').textContent,/2.*1.*1.*1/);
+    assert.match(app.node('#csvPreviewList').innerHTML,/Synthetic Alpha/);
+    app.node('#confirmCsvImportButton').click(); app.node('#confirmCsvImportButton').click();
+    const [m]=app.state.members; assert.equal(m.name,'Renamed');assert.equal(m.group,'Test A');assert.equal(m.note,'Changed');
+    assert.equal(app.state.members.length,5); assert.equal(app.state.members[3].externalId,'001');assert.equal(app.state.members[4].externalId,'1');
+    assert.equal(JSON.stringify(app.state.sessions),history);
+    assert.equal(JSON.parse(app.stored.get('check-in-desk:state-v1')).members[0].name,'Renamed');
+    app.node('#appToastAction').click();assert.equal(JSON.stringify(app.state.members),roster);assert.equal(JSON.stringify(app.state.sessions),history);
+  });
+  test(`${file}: ambiguous IDs and names, invalid sibling rows, repeated headers never update anyone`,()=>{
+    const app=boot(file), original=JSON.stringify(app.state.members);
+    for(const csv of [
+      'name,id\nFirst,FAKE-001\n'+ 'x'.repeat(122)+',FAKE-001',
+      'name,id\nSynthetic Alpha,UNUSED\nSynthetic Beta,\nSynthetic Gamma,FAKE-001',
+      'name,id\nOne,abc\nTwo,ABC\nThree, FAKE-001 ',
+      'name,id\nTwins,New-ID\nTwins,Other-ID',
+      '名前,ID,備考,note\nChanged,FAKE-001,a,b',
+      '名前,メモ\nSynthetic Alpha,new'
+    ]){
+      rosterUpload(app,csv);assert.equal(app.node('#confirmCsvImportButton').disabled,true,csv);
+      app.node('#cancelCsvPreviewDialog').click();
+    }
+    assert.equal(JSON.stringify(app.state.members),original);
+  });
+  test(`${file}: partial column update, skipped new ID without a name, cancellation and existing append-only path`,()=>{
+    const app=boot(file);
+    rosterUpload(app,'id,note\nFAKE-001,Note only\nNEW,Missing name'); assert.match(app.node('#csvDiffCounts').textContent,/0.*1.*0.*1/);
+    app.node('#closeCsvPreviewDialog').click(); assert.equal(app.state.members[0].note,'');
+    rosterUpload(app,'id,note\nFAKE-001,Note only');app.node('#confirmCsvImportButton').click();assert.equal(app.state.members[0].note,'Note only');assert.equal(app.state.members[0].name,'Synthetic Alpha');
+    rosterUpload(app,'name,id\nSynthetic Alpha,FAKE-001\nNewcomer,N','add');
+    app.node('#confirmCsvImportButton').click();assert.equal(app.state.members.length,4);assert.equal(app.state.members.at(-1).name,'Newcomer');
+  });
+  test(`${file}: stale preview and write failure never overwrite durable roster or report success`,()=>{
+    for(const failure of ['stale','quota']){
+      const app=boot(file), key='check-in-desk:state-v1';rosterUpload(app,'name,id\nChanged,FAKE-001');
+      if(failure==='stale'){const other=JSON.parse(app.stored.get(key));other.members[0].name='Other tab';app.stored.set(key,JSON.stringify(other));}
+      else app.failWrites();
+      const raw=app.stored.get(key);app.node('#confirmCsvImportButton').click();
+      assert.equal(app.stored.get(key),raw);assert.notEqual(app.node('#appToastAction').textContent,'Undo');
+    }
+  });
+}

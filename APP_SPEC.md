@@ -41,6 +41,7 @@ A successful session lets the user keep one roster, start a named check-in, reco
 - Export shown CSV (N) from the active reception: include only the intersection of the visible status, group and normalized search filters, in displayed snapshot order, including session-only walk-ins. Disable the action with no active reception or zero results.
 - The shown-export dialog captures rows when opened, shows the count and lets the operator edit a sanitized `.csv` filename. Cancel, close, Escape and backdrop dismiss without downloading. Reopening uses fresh rows and keeps the edited filename within the same session. Ending, replacing, resetting or restoring a session invalidates its pending export, even when a restored session has the same ID.
 - Shown CSV retains the existing 11 attendance columns, UTF-8 BOM, CRLF records and CSV quoting. It never mutates attendance or the roster. Existing all-history and per-session exports remain full-scope.
+- Only Entry / Exit sessions show **Here now**. Its session-wide count and list use the latest effective entry/exit movement, including walk-ins, re-entry, Undo and audit corrections. Group/search narrow the list and shown CSV, not the count. Recompute from schema-v1 events without a migration. This list is not an emergency roll call.
 - In Entry / Exit mode, Checked in / `present` means at least one effective entry, including a person who later exited; the new export preserves this meaning.
 - Reception group selectors distinguish a literal `__ungrouped__` group (and any other actual name) from the synthetic No group option without changing stored group values or schema.
 - JSON full backup/restore validates the complete v1 roster, session snapshots, event history and references before offering replacement. A canceled, invalid, unsupported or failed restore must not replace the current state; a full reset must also wait for a successful write before replacing the in-memory state. Existing valid v1 backups remain supported.
@@ -81,6 +82,7 @@ A successful session lets the user keep one roster, start a named check-in, reco
 - Primary check-in actions are at least 44px tall on smartphones.
 - Names and long notes cannot force horizontal page scrolling.
 - Destructive actions use `AppConfirm`; reversible roster/session deletion uses Undo toast after confirmation. Immediate toast Undo of a just-recorded reception action removes that action directly instead of creating an audit correction.
+- In Data, keep summary copying with the counts, show JSON backup as the primary action next to restore and explain replacement before choosing a file. Separate permanent deletion from both actions; cancelling must preserve all data.
 - Visible keyboard focus, accessible names for icon buttons, and reduced-motion behavior are required.
 - Help explains the real workflow, local-only storage, backup risk, and non-identity-verification limitation.
 - Empty and completion states always offer a sensible next step: add the first roster member, clear a zero-result roster filter, start/revisit reception, or view the just-completed history.
@@ -106,6 +108,8 @@ Current Chrome and Edge are the primary release targets. Firefox and Safari are 
 - Check-in cancellation and Entry / Exit history behave consistently.
 - Walk-ins can remain session-only or be added to the roster.
 - CSV roster import accepts a header row (`name,id,group,note` or common Japanese equivalents) and a simple first-column-name file. The supported format is visible in-app and a template can be downloaded. Before import, duplicates / skipped rows are shown and duplicate candidates are excluded by default.
+- Roster CSV has a separate **Update or add by ID** mode. A string ID must match exactly and uniquely across the roster and CSV. Case, width, and whitespace lookalikes are not matches. Blank cells or missing optional columns leave saved values intact. Unambiguous new IDs require a name. Files with an ID header but no name header permit updates only. Missing IDs, ambiguous names/IDs, repeated supported headers and overlong fields must not change a participant. Omitted people are not deleted.
+- Diff preview counts additions, changes, unchanged rows and skips, and makes every row, old/new field value and skip reason accessible before applying. Cancel changes nothing. Apply/Undo affects only roster members, not session snapshots, walk-ins or events; pending edits use the existing journal, lock and conflict handling.
 - Japanese and English fit at 320px without horizontal page scrolling, including the full title in normal and focused reception views.
 - Clearing all sample/user data leaves a usable first-run path; roster search/group filters never leave a blank unexplained panel.
 - No camera, face model, ONNX runtime, or biometric data remains in the application.

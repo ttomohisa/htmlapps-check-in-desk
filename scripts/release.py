@@ -13,6 +13,7 @@ DOCS = ("APP_SPEC.md", "CHANGELOG.md", "LICENSE", "README-FIRST.txt", "README.ja
         "README.md", "THIRD_PARTY_NOTICES.md", "app.config.json", "dependencies.json",
         "VERIFY_OFFLINE.md", "CONTRIBUTING.md", "assets/screenshot.png",
         "assets/screenshot-en.png", "assets/screenshot-mobile.png",
+        "assets/data-management-ja.png", "assets/data-management-en.png",
         "assets/check-in-desk-ja.mp4", "assets/check-in-desk-en.mp4")
 DIST = ("dependency-manifest.json", "index.html", "index.self-extract.html", "self-extract-manifest.json")
 REPO = "repos/{owner}/{repo}"

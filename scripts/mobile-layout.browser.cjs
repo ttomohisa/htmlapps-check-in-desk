@@ -105,6 +105,31 @@ async function checkFirstSession(page, language, width, label) {
   await page.locator('#endSessionButton').click(); await page.locator('#appConfirmOk').click();
   assert.equal(await badge.isVisible(), width > PHONE_WIDTH);
 }
+// Geometry is intentionally checked in a native engine: opening/cancelling a
+// picker or confirmation must not reflow the two backup actions.
+async function checkDataControls(page, language, label) {
+  await page.locator('[data-page-key="data"]:visible').click();
+  const actions = ['copySummaryButton','exportBackupButton','importBackupButton','restoreSampleButton','resetAllButton'];
+  for (const id of actions) {
+    const inside = await page.locator('#'+id).evaluate(el => {
+      const r=el.getBoundingClientRect(); return r.height>=44 && r.left>=0 && r.right<=innerWidth+1;
+    });
+    assert.ok(inside, label+': '+id+' tap target and width');
+  }
+  const positions = () => page.locator('.data-transfer-actions button').evaluateAll(nodes =>
+    nodes.map(el=>{const r=el.getBoundingClientRect();return [Math.round(r.x+scrollX),Math.round(r.y+scrollY)];}));
+  const before = await positions(), totals = await page.locator('#dataPage .metric-grid').innerText();
+  const chooser = page.waitForEvent('filechooser');
+  await page.locator('#importBackupButton').click(); await (await chooser).setFiles([]);
+  assert.deepEqual(await positions(), before, label+': cancelled picker preserves backup geometry');
+  await page.locator('#resetAllButton').click();
+  await page.waitForFunction(()=>document.activeElement.id==='appConfirmCancel');
+  await page.keyboard.press('Escape');
+  assert.equal(await page.locator('#appConfirmDialog').isVisible(),false);
+  assert.deepEqual(await positions(), before, label+': cancel deletion preserves backup geometry');
+  assert.equal(await page.locator('#dataPage .metric-grid').innerText(),totals);
+  await page.locator('[data-page-key="reception"]:visible').click();
+}
 async function main() {
   fs.mkdirSync(artifacts, {recursive:true});
   const browser = await chromium.launch(process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH ? {executablePath:process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH} : {});
@@ -180,7 +205,10 @@ async function main() {
         await page.locator(HELP).click();
         await page.locator('#helpDialog').locator(CLOSE).first().click();
         assert.equal(await page.locator('#helpDialog').isVisible(), false, label + ': Help reopens and closes');
-        if (file === 'dist/index.html' && [1360,320].includes(width)) await checkFirstSession(page, language, width, label);
+        if (file === 'dist/index.html' && [1360,320].includes(width)) {
+          await checkDataControls(page,language,label);
+          await checkFirstSession(page,language,width,label);
+        }
         assert.deepEqual(errors, [], label + ': console errors');
         assert.deepEqual(requests, [], label + ': no external runtime requests');
         console.log('PASS ' + label);

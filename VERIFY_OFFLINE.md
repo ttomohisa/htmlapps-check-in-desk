@@ -33,7 +33,7 @@ Use this checklist before publishing Check-in Desk.
 3. Try malformed JSON, an unsupported version, duplicate IDs, and an event that points to a missing participant. None may replace the roster. Confirm that a valid v1 backup still restores after explicit confirmation.
    In isolated synthetic storage, simulate a failed write during a normal edit, restore and full reset. A normal edit must warn and allow a JSON rescue; restore and reset must not replace current data. Try competing edits from two tabs and check that newer stored records are not silently lost.
    Hold the write lock in a separate tab, check in a person, immediately reload before releasing the lock, and confirm that the record is saved exactly once and the tab-local checkpoint is removed.
-4. Confirm Data → Show sample data restores only the sample content without replacing user data, and that sample restore can be undone.
+4. Confirm Data → Add sample data restores only the sample content without replacing user data, and that sample restore can be undone.
 5. Delete all data and verify the first-use flow still has a clear next action.
 
 ## UI / accessibility
@@ -57,7 +57,11 @@ Use this checklist before publishing Check-in Desk.
 ## Release assets and documentation
 
 - `assets/favicon.svg` matches the app header icon and embedded favicon.
-- Review all three screenshots and both language walkthroughs in `assets/` against the current desk, including the count, active filters, and full header. They use synthetic data, not a real roster.
+- Review all five screenshots and both language walkthroughs in `assets/` against the current desk. Check the count, active filters and full header in reception, and the hierarchy of backup, restore and erase actions in Data. They use synthetic data, not a real roster.
 - After a version-bump merge, compare the tag target with the exact merge commit. Download the two HTML files, ZIP and checksum list from the Release; verify checksums and archive contents. Compare the GitHub Pages HTML with the regular Release HTML. Check Browser Kitty separately; its catalog is not deployed by this repository.
 - README / README.ja / APP_SPEC / CHANGELOG / SECURITY / THIRD_PARTY_NOTICES describe the current behavior.
 - `test-data/` fixtures are present and documented.
+
+### Data controls
+
+At 320px and desktop width in both languages, open Data. Check that Copy summary is beside the counts; save a JSON backup, cancel the file picker, then choose the file and cancel the replacement. Confirm the counts are unchanged after reloading. Open Delete all data, press Escape, and verify the data remains. Confirm an actual reset only with disposable fixtures.

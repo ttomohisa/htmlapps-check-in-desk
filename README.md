@@ -59,7 +59,7 @@ The header’s **EN / JA** switch keeps your roster and search in place. Open **
 
 Use **Export shown CSV (N)** beside the reception filters to save only the people currently displayed, in the same order. Status, group and name / ID / group search are combined. The action is disabled when nothing is shown.
 
-The dialog captures the rows at opening and lets you edit the filename before saving. Cancel, close, Escape or the backdrop discard that snapshot; reopening captures fresh rows. Ending, replacing or restoring a session cancels an unsaved export. In Entry / Exit mode, **Checked in** includes people who have entered and later exited. All-history and per-session CSV still export their complete scopes. Literal group names such as `__ungrouped__` are distinct from **No group**.
+The dialog captures the rows at opening and lets you edit the filename before saving. Cancel, close, Escape or the backdrop discard that snapshot; reopening captures fresh rows. Ending, replacing or restoring a session cancels an unsaved export. In Entry / Exit mode, **Checked in** includes people who have entered and later exited. Select **Here now** to list only people whose last effective record is an entry, including re-entry. The count covers the whole session; group and search narrow the list and its CSV, not the count. A missed exit leaves someone on the list, so do not use it for emergency roll calls. All-history and per-session CSV still export their complete scopes. Literal group names such as `__ungrouped__` are distinct from **No group**.
 
 ### Roster CSV
 
@@ -73,7 +73,7 @@ Morgan Lee,002,Engineering,Hand out the welcome pack
 
 Common Japanese headers are also recognized. Without a recognized header, the first column is treated as the member name. Extra columns are ignored.
 
-Before changing the roster, the import review shows:
+With **Add only** (the default for a roster with names), the preview shows:
 
 - People that will be added
 - Possible duplicates based on matching ID or name
@@ -81,6 +81,10 @@ Before changing the roster, the import review shows:
 - Rows skipped because the name is empty or a value exceeds the supported field length
 
 Possible duplicates are excluded by default unless you explicitly include them. Up to 5,000 people can be imported in one CSV operation. The same format guide and a downloadable template are available from the info icon beside CSV import.
+
+Choose **Update or add by ID** in the preview when you receive a revised roster. An exact, unique ID updates that member; a new ID with a name adds a member. `001` and `1` are different IDs. A file with an ID header but no name header can update existing groups or notes without adding anyone. Blank cells and omitted columns keep their current values; use **Edit** to clear a field.
+
+Check the counts and the old → new values before choosing **Apply to roster**. Missing or repeated IDs, ambiguous spellings and name conflicts are skipped, not merged. People missing from the CSV stay on the roster. Neither current nor previous sessions are changed. **Undo** reverses this import as a single action.
 
 Starting or reopening a session clears the reception search and group filter and shows Pending. The selected filter is also announced to assistive technology. IME composition confirmation and holding Enter do not record attendance; press Enter again deliberately after confirming the text.
 
@@ -94,7 +98,11 @@ Starting or reopening a session clears the reception search and group filter and
 
 ### Sample data and regression files
 
-On first use, Check-in Desk shows a small sample roster and two completed sample sessions. The sample-data banner can remove only the built-in sample content; your own data stays. After clearing it, use **Data → Show sample data** to add the sample again without replacing your data.
+On first use, Check-in Desk shows a small sample roster and two completed sample sessions. The sample-data banner can remove only the built-in sample content; your own data stays. After clearing it, use **Data → Add sample data** to add the sample again without replacing your data.
+
+On **Data**, copy the summary beside the counts. **Save JSON backup** saves the full roster and session history; **Restore from backup** asks before replacing them. **Delete all data** is at the bottom and requires confirmation.
+
+[Data management screen](assets/data-management-en.png)
 
 Regression fixtures are included in `test-data/`:
 

@@ -1,7 +1,10 @@
 # Changelog
 
-## [1.0.4] - 2026-12-23
+## [1.1.0] - 2026-12-23
 
+- In Entry / Exit mode, select the inside count to see who is still in the room.
+- Preview roster CSV changes and update existing entries by ID without rewriting attendance snapshots.
+- Keep JSON backup and restore together in Data, show the summary copy beside the counts, and separate sample and erase actions from the backup controls.
 - Open directly on reception setup. Clear the sample to add the first person or import a roster CSV. A prepared roster can start a session without switching tabs.
 - Separate the “everyone is checked in” state from a search or group with no matches.
 - Align the Japanese and English header, Help and desktop footer with the other Browser Kitty apps. The desktop local-processing badge appears on reception setup only; phones keep the working controls rather than the informational footer.
