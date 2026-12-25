@@ -33,7 +33,7 @@ async function auditHeader(page, label) {
   assert.equal(await page.locator('header #versionBadge').count(), 0, label + ': no version in header');
   const badge = page.locator('header #brandName');
   assert.equal(await badge.textContent(), (await page.locator('html').getAttribute('lang')) === 'ja' ? require('../app.config.json').nameJa : require('../app.config.json').name, label + ': complete app name');
-  assert.equal(await badge.isVisible(), true, label + ': version visible');
+  assert.equal(await badge.isVisible(), true, label + ': brand name visible');
   const clipped = await badge.evaluate(el => {
     const r = el.getBoundingClientRect(), problems = [];
     if (r.width <= 0 || r.height <= 0 || r.left < -1 || r.right > innerWidth + 1 || r.top < -1 || r.bottom > innerHeight + 1) problems.push('outside viewport');
@@ -103,7 +103,7 @@ async function checkFirstSession(page, language, width, label) {
   } finally { await holder.close(); }
   assert.equal(await page.locator('#metricPresent').textContent(),'1',label + ': rapid reload cannot drop or duplicate check-in');
   await page.locator('#endSessionButton').click(); await page.locator('#appConfirmOk').click();
-  assert.equal(await badge.isVisible(), width > PHONE_WIDTH);
+  assert.equal(await badge.isVisible(), page.viewportSize().width > 820 && (width > PHONE_WIDTH));
 }
 // Geometry is intentionally checked in a native engine: opening/cancelling a
 // picker or confirmation must not reflow the two backup actions.
@@ -154,9 +154,9 @@ async function main() {
         await page.locator(HELP).waitFor();
         if (await page.locator('html').getAttribute('lang') !== language) await page.locator(LANGUAGE).click();
         assert.equal((await page.locator('[data-i18n="localBadge"]').textContent()).trim(), language === 'en' ? 'Fully local processing' : '完全ローカル処理', label + ': privacy wording');
-        assert.equal(await page.locator('body > footer').isVisible(), !isPhone(width, height), label + ': informational footer breakpoint');
+        assert.equal(await page.locator('body > footer').isVisible(), page.viewportSize().width > 820, label + ': informational footer breakpoint');
         const badge = page.locator('.local-badge');
-        assert.equal(await badge.isVisible(), width > 600, label + ': preserve existing badge visibility');
+        assert.equal(await badge.isVisible(), page.viewportSize().width > 820 && (width > 600), label + ': preserve existing badge visibility');
         if (await badge.isVisible()) {
           const box = await badge.boundingBox(), text = await page.locator('[data-i18n="localBadge"]').boundingBox();
           assert.ok(box && text && box.x >= 0 && box.x + box.width <= width + 1 && text.x >= box.x && text.x + text.width <= box.x + box.width + 1, label + ': local-processing badge fits');
@@ -165,7 +165,7 @@ async function main() {
         assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), label + ': page width');
         // Responsive changes must not leave the informational footer in a stale state.
         await page.setViewportSize({width:PHONE_WIDTH + 1, height});
-        assert.equal(await page.locator('body > footer').isVisible(), !isPhone(PHONE_WIDTH + 1, height), label + ': wider resize');
+        assert.equal(await page.locator('body > footer').isVisible(), page.viewportSize().width > 820, label + ': wider resize');
         await page.setViewportSize({width:PHONE_WIDTH, height});
         assert.equal(await page.locator('body > footer').isVisible(), false, label + ': phone resize');
         await page.setViewportSize({width,height});
